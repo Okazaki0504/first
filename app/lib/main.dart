@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,6 +15,8 @@ import 'ui/widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // スクリーンショット撮影用：Web版で ?slowfx=1 のときだけ演出をゆっくり再生する（iPhoneアプリには影響なし）
+  if (kIsWeb && Uri.base.queryParameters['slowfx'] == '1') timeDilation = 6;
   final prefs = await SharedPreferences.getInstance();
   final bank = await QuestionBank.load(rootBundle);
   final g = GameState(prefs, bank);

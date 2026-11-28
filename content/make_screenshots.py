@@ -14,14 +14,15 @@ BOLD = str(ROOT / "app/assets/fonts/MPLUS1p-Bold.ttf")
 REG = str(ROOT / "app/assets/fonts/MPLUS1p-Regular.ttf")
 
 SHOTS = [
-    ("raw_home.png", "毎日のクエストで\n勉強が習慣になる", "レベル・連続日数・拠点の成長"),
-    ("raw_battle_ok.png", "1次・2次 1,100問の\nオリジナル一問一答", "すべての問題に解説つき"),
-    ("raw_dungeon.png", "間違えた問題は\n忘れる前にもう一度", "復習の塔が1→3→7日後に出題"),
-    ("raw_train0.png", "学習時間を\nかんたんに記録", "自由計測・ポモドーロ・手入力"),
-    ("raw_log.png", "学習時間も過去問も\nひと目でわかる", "今週の記録・過去問の○×・実績"),
+    # (画面, 見出し, 補足, バッジ)。1枚目は検索結果で最も目立つので、価値と安心材料を詰める
+    ("raw_battle_crit.png", "1,100問を\nゲーム感覚で攻略", "1次7科目＋2次4事例・全問に解説", ["広告なし", "登録不要", "オフライン"]),
+    ("raw_home.png", "毎日のクエストで\n勉強が習慣になる", "レベル・連続日数・拠点が育つ", None),
+    ("raw_dungeon.png", "苦手な問題は\n忘れる前にもう一度", "復習の塔が1→3→7日後に自動で出題", None),
+    ("raw_log.png", "勉強時間も過去問も\nひと目で管理", "グラフ・過去問の○×・実績バッジ", None),
+    ("raw_train_pomo.png", "勉強時間は\n3つの方法で記録", "バトル中は自動記録・ポモドーロ・手入力", None),
 ]
 
-def compose(raw, title, sub, n):
+def compose(raw, title, sub, badges, n):
     bg = Image.new("RGB", (W, H), NAVY)
     d = ImageDraw.Draw(bg)
     for y in range(H):  # 上が明るい紺のグラデーション
@@ -36,6 +37,17 @@ def compose(raw, title, sub, n):
     d.rounded_rectangle([W / 2 - 90, y + 20, W / 2 + 90, y + 32], radius=6, fill=GOLD)
     x0, y0, x1, y1 = d.textbbox((0, 0), sub, font=fs)
     d.text(((W - (x1 - x0)) / 2 - x0, y + 70), sub, font=fs, fill=(210, 216, 236))
+    if badges:  # 安心材料のバッジ（金の枠）
+        fb = ImageFont.truetype(BOLD, 44)
+        ws = [d.textbbox((0, 0), b, font=fb)[2] + 64 for b in badges]
+        gap, total = 24, sum(ws) + 24 * (len(ws) - 1)
+        bx, by = (W - total) / 2, y + 160
+        for b, w in zip(badges, ws):
+            d.rounded_rectangle([bx, by, bx + w, by + 80], radius=40, outline=GOLD, width=4, fill=(30, 48, 110))
+            tx0, ty0, tx1, ty1 = d.textbbox((0, 0), b, font=fb)
+            d.text((bx + (w - (tx1 - tx0)) / 2 - tx0, by + (80 - (ty1 - ty0)) / 2 - ty0), b, font=fb, fill=WHITE)
+            bx += w + gap
+        y += 110
     # 画面（角丸＋白い縁）
     shot = Image.open(raw).convert("RGB")
     sw = int(W * 0.80)
@@ -57,5 +69,5 @@ def compose(raw, title, sub, n):
     return out
 
 if __name__ == "__main__":
-    for i, (f, t, s) in enumerate(SHOTS, 1):
-        print(compose(RAW / f, t, s, i))
+    for i, (f, t, s, b) in enumerate(SHOTS, 1):
+        print(compose(RAW / f, t, s, b, i))
