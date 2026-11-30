@@ -16,9 +16,10 @@
 - Bundle ID: com.okazaki0504.shindanquest ／ Codemagic のAPIキー名: codemagic_asc ／ ワークフロー: ios-testflight
 - サポート／プライバシーページ: 原本は `docs/site/`。公開は別リポジトリ `okazaki0504/shindan-support`（main・GitHub Pages）。原本を直したら同じファイルをそちらにもコピーして push する
 
-## 現在の状況（2026-11-28）
+## 現在の状況（2026-11-30 更新）
 - バージョン1.0.0（ビルド3）を App Store の審査に提出済み。リリースは手動（承認後にオーナーが「リリース」を押す）
 - 2026-11-29：Guideline 2.1 Information Needed でリジェクト → 英文の審査メモ（docs/app_review_notes.md）と実機の画面録画を添付して再提出。状態は「審査待ち」
+- 2026-11-30：審査に承認され、オーナーが「このバージョンをリリース」を実行。**App Storeで公開済み（v1.0.0 ビルド3）**。次からはアップデート（v1.0.1〜）として進める
 - 価格980円・配信は日本のみ。有料アプリ契約・銀行・税務は有効、Small Business Program は申請済み
 - 問題1,100問は検証済み（法令・統計に依存する20問はオーナー確認済み）。リリース後の改善はアップデートで行う方針
 - 次のアプリや次の版の進め方・つまずいた点の解決法は `docs/iphone_app_playbook.md` にまとめた。作業前に必ず読むこと
