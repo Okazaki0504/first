@@ -72,3 +72,7 @@
 - Web確認は `flutter build web --release --no-web-resources-cdn`（CanvasKit のCDNに届かない）
 - docs.codemagic.io・github.io は環境から見られないことがある → GitHub上の公式サンプルを参照
 - 長いスクリプトはファイルに書いてから実行（複雑な一行コマンドは安全チェックで止まることがある）
+
+## 10. 集客（無料）
+- YouTubeショート：アプリの実画面で「一問一答」動画を自動生成（`content/capture_shorts.js` で撮影 → `content/make_shorts.py` で合成）。投稿キットは `docs/youtube/upload_kit.md`
+- ショートの概要欄・コメントのリンクは押せないことがあるので、動画の最後は「App Storeで検索」と案内する
