@@ -43,8 +43,8 @@ body{margin:0;background:var(--night);color:var(--ink);font:14px/1.6 var(--tx);o
 .quest{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed var(--edge);font-size:13px}
 .quest:first-of-type{border-top:0}
 .box{width:16px;height:16px;border:2px solid var(--line);border-radius:2px;flex:none}
-.done .box{background:var(--ok);border-color:var(--ok)}
-.done span:nth-child(2){color:var(--muted);text-decoration:line-through}
+.quest.done .box{background:var(--ok);border-color:var(--ok)}
+.quest.done span:nth-child(2){color:var(--muted);text-decoration:line-through}
 .quest .rw{margin-left:auto;font:11px var(--px);color:var(--gold)}
 /* 冒険 */
 .dg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -102,7 +102,7 @@ select{width:100%;background:var(--deep);color:var(--ink);border:1px solid var(-
 </style>
 
 <div class="app">
-  <span class="tag">MOCK v2.0 フェーズ① ・ 例のデータで表示中</span>
+  <span class="tag">MOCK v2.0 フェーズ①② ・ 例のデータで表示中</span>
   <header class="top">
     <span class="lv" id="lv">Lv 8</span>
     <div class="bar"><i style="width:62%"></i></div>
@@ -114,6 +114,7 @@ select{width:100%;background:var(--deep);color:var(--ink);border:1px solid var(-
 <div class="tabs"><nav id="tabs"></nav></div>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="v2_phase2.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -187,7 +188,8 @@ function vSettings(){return `
   <div class="set"><span>週の目標</span><b>15時間</b></div><div class="set"><span>毎日の通知</span><b>20:30</b></div>
   <div class="set"><span>振動</span><b>オン</b></div><div class="set"><span>記録をすべて消す</span><b style="color:var(--hp)">›</b></div></section>
  <p class="muted">「はじめの物語をもう一度見る」は削除しました。</p>`}
-function render(){renderTabs();$("#view").innerHTML=battle?vBattle():tab==="settings"?vSettings():{home:vHome,adv:vAdv,book:vBook,log:vLog}[tab]();bind()}
+function render(){renderTabs();$("#view").innerHTML=battle?vBattle():tab==="settings"?vSettings():{home:window.vHomeP2||vHome,adv:window.vAdvP2||vAdv,book:vBook,log:vLog}[tab]();bind();if(window.bindExtra)window.bindExtra()}
+window.rerender=render;
 function bind(){
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const g=b.dataset.go;
   if(g==="battle"||g==="tower"){battle={i:0,ans:null,hint:false};render();scrollTo(0,0)}
