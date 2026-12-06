@@ -102,7 +102,7 @@ select{width:100%;background:var(--deep);color:var(--ink);border:1px solid var(-
 </style>
 
 <div class="app">
-  <span class="tag">MOCK v2.0 フェーズ①② ・ 例のデータで表示中</span>
+  <span class="tag">MOCK v2.0 フェーズ①②③ ・ 例のデータで表示中</span>
   <header class="top">
     <span class="lv" id="lv">Lv 8</span>
     <div class="bar"><i style="width:62%"></i></div>
@@ -116,6 +116,7 @@ select{width:100%;background:var(--deep);color:var(--ink);border:1px solid var(-
 
 <script src="v2_topics.js"></script>
 <script src="v2_phase2.js"></script>
+<script src="v2_phase3.js" defer></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -126,7 +127,7 @@ const SPR={
  slime:["....1111....","..11222211..",".1222222221.","122322223221","122332233221","122222222221","122244442221","122222222221",".1222222221.","..11111111.."]};
 function spr(map,pal,px){const h=map.length,w=map[0].length;let r="";map.forEach((row,y)=>[...row].forEach((c,x)=>{if(pal[c])r+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${pal[c]}"/>`}));return `<svg viewBox="0 0 ${w} ${h}" width="${w*px}" height="${h*px}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`}
 const hero=px=>spr(SPR.hero,{1:"#141a33",2:"#5ec8f2",3:"#f5d6b4",d:"#141a33",4:"#3f5fd1",5:"#141a33"},px);
-const shin=px=>spr(SPR.shin,{1:"#141a33",2:"#ff8a3d",3:"#ffd9a8",d:"#141a33",4:"#ff8a3d",5:"#ffd9a8"},px);
+const shin=px=>window.shinSvg?window.shinSvg(px*0.9):spr(SPR.shin,{1:"#141a33",2:"#ff8a3d",3:"#ffd9a8",d:"#141a33",4:"#ff8a3d",5:"#ffd9a8"},px);
 const mon=c=>spr(SPR.slime,{1:"#0c1024",2:c,3:"#fff",4:"#0c1024"},8);
 // ---- 例の問題（ヒント＝論点のキーワード） ----
 const QS=[

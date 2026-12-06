@@ -87,6 +87,19 @@ function townSvg() {
   return `<svg viewBox="0 0 120 60" width="100%" shape-rendering="crispEdges" style="display:block;border:2px solid var(--line);border-radius:4px" aria-label="街">${r.join("")}</svg>`;
 }
 
+
+// ---- 魔物（12×10ドット・3種類） ----
+const MON = {
+  slime: ["....1111....", "..11222211..", ".1222222221.", "122322223221", "122332233221", "122222222221", "122244442221", "122222222221", ".1222222221.", "..11111111.."],
+  bat: ["1..........1", "21........12", "221.1111.122", "222122221222", ".2222222222.", "..23322332..", "..22222222..", "...244442...", "....2222....", "....1..1...."],
+  ghost: ["...111111...", "..12222221..", ".1222222221.", ".1233223321.", ".1222222221.", ".1222442221.", ".1222222221.", ".1222222221.", ".1212212121.", "..1.1..1.1.."]};
+function monSvg(color, px, kind = "slime", attrs = "") {
+  const pal = { 1: "#0c1024", 2: color, 3: "#fff", 4: "#0c1024" }; let r = "";
+  MON[kind].forEach((row, y) => [...row].forEach((ch, x) => { if (pal[ch]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${pal[ch]}"/>`; }));
+  return `<svg viewBox="0 0 12 10" width="${12 * px}" height="${10 * px}" shape-rendering="crispEdges" aria-hidden="true" ${attrs}>${r}</svg>`;
+}
+const MON_COLOR = ["#7ee08a", "#5ec8f2", "#b48cff", "#ff9f6b", "#ff6b6b", "#c9a26b"];
+
 const pct = p => `<div class="bar mp" style="margin-top:3px"><i style="width:${p}%"></i></div>`;
 let advSubj = "fin";
 
@@ -160,6 +173,13 @@ function mapSvg(id) {
     g.push(`<text x="${p.x}" y="${p.y + 5}" text-anchor="middle" font-family="DotGothic16" font-size="13" fill="${pr === 100 ? "#141a33" : "#f3efe0"}">${pr === 100 ? "★" : i + 1}</text>`);
     g.push(`<text x="${right ? p.x + 34 : p.x - 34}" y="${p.y - 2}" text-anchor="${right ? "start" : "end"}" font-family="M PLUS 1p" font-size="13" font-weight="700" fill="${pr ? "#f3efe0" : "#a7add0"}" style="paint-order:stroke;stroke:#0c1024;stroke-width:4px">${t[0]}</text><text x="${right ? p.x + 34 : p.x - 34}" y="${p.y + 15}" text-anchor="${right ? "start" : "end"}" font-family="DotGothic16" font-size="12" fill="#f2c14e" style="paint-order:stroke;stroke:#0c1024;stroke-width:4px">${pr}%</text>`);
   });
+  // 論点ごとの魔物（道の外側の空き地。習熟100%で消える）
+  list.forEach((t, i) => {
+    if (t[1] >= 100) return;
+    const p = pts[i], right = p.x < W / 2, mx = Math.max(6, Math.min(W - 42, right ? p.x - 74 : p.x + 38)), my = p.y - 48;
+    const kind = ["slime", "bat", "ghost"][i % 3];
+    g.push(`<g class="mapmon" transform="translate(${mx},${my})"><title>${t[0]}の魔物</title>${monSvg(MON_COLOR[i % MON_COLOR.length], 3, kind)}</g>`);
+  });
   // 主人公（いま挑戦中の論点の上）
   const hp = pts[cur];
   g.push(`<g transform="translate(${hp.x - 13},${hp.y - 70})">${heroSvg(1.6).replace("<svg ", '<svg x="0" y="0" ')}</g>`);
@@ -176,6 +196,8 @@ window.vAdvP2 = function () {
  ${mapSvg(advSubj)}
  <p class="muted">論点をタップすると、その論点の問題でバトル（本実装）。下から登って、いちばん上の城でボス戦。</p>`;
 };
+
+window.P2 = { M, S1, S2, mon: (c, px, kind) => monSvg(c, px, kind), hero: px => heroSvg(px), setSubj: id => { advSubj = id; } };
 
 // 画面ごとの操作を追加
 const baseBind = window.bindExtra || (() => { });
