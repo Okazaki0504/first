@@ -50,23 +50,41 @@ function heroSvg(px) {
   return `<svg viewBox="0 -2 26 32" width="${26 * px}" height="${32 * px}" shape-rendering="crispEdges" aria-label="主人公" style="${glow ? "filter:drop-shadow(0 0 6px #b48cff)" : ""}">${r.join("")}</svg>`;
 }
 
-// ---- 街（2次の4事例）を段階で描く ----
+// ---- 街（2次の4事例）を段階で描く：建物＋住人・屋台・旗・街灯 ----
 function townSvg() {
   const r = [];
   const R = (x, y, w, h, c) => r.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`);
-  R(0, 0, 96, 40, "#2b2f6b"); R(0, 40, 96, 14, "#3d6b3a"); R(76, 5, 5, 5, "#f3efe0");
+  const ts = S2.map(s => tier(M[s.id])), sum = ts.reduce((a, b) => a + b, 0);
+  R(0, 0, 120, 44, "#2b2f6b"); R(0, 44, 120, 16, "#3d6b3a"); R(96, 6, 6, 6, "#f3efe0");
+  for (let k = 0; k < 6; k++) R(9 + k * 19, 3 + (k * 7) % 9, 1, 1, "#f3efe0"); // 星
+  R(0, 50, 120, 4, sum >= 8 ? "#8a8fa8" : "#7a5a36"); // 道：土 → 石畳
+  if (sum >= 8) for (let x = 2; x < 120; x += 6) R(x, 51, 3, 1, "#a7acc0");
   const roof = ["#b5523b", "#3f5fd1", "#7a3fd1", "#2e8b57"];
   S2.forEach((s, i) => {
-    const t = tier(M[s.id]), x = 4 + i * 23, base = 40;
-    if (t === 0) { r.push(`<polygon points="${x + 4},${base} ${x + 10},${base - 8} ${x + 16},${base}" fill="#c9a26b"/>`); return; } // テント
-    const h = [0, 10, 14, 18, 22, 26][t], w = [0, 11, 12, 13, 14, 15][t], bx = x + (19 - w) / 2;
+    const t = ts[i], x = 4 + i * 29, base = 44;
+    if (t === 0) { r.push(`<polygon points="${x + 6},${base} ${x + 13},${base - 9} ${x + 20},${base}" fill="#c9a26b"/>`); R(x + 12, base - 4, 2, 4, "#3b2a1a"); return; }
+    const h = [0, 11, 15, 19, 24, 29][t], w = [0, 12, 14, 16, 18, 20][t], bx = x + (25 - w) / 2;
     R(bx, base - h, w, h, t >= 3 ? "#c4c7d8" : "#c9a26b");
-    R(bx - 1, base - h - 3, w + 2, 3, t >= 4 ? "#f2c14e" : roof[i]);
-    R(bx + w / 2 - 2, base - 5, 4, 5, "#3b2a1a");
-    for (let k = 0; k < Math.min(t, 3); k++) R(bx + 2 + k * 4, base - h + 3, 2, 2, "#f2c14e");
-    if (t >= 4) { R(bx - 1, base - h - 7, 2, h + 7, "#c4c7d8"); R(bx + w - 1, base - h - 7, 2, h + 7, "#c4c7d8"); if (t === 5) { R(bx - 1, base - h - 8, 2, 1, "#f2c14e"); R(bx + w - 1, base - h - 8, 2, 1, "#f2c14e"); } R(bx + w / 2, base - h - 9, 1, 6, "#f3efe0"); R(bx + w / 2 + 1, base - h - 9, 3, 2, roof[i]); }
+    if (t >= 3) for (let k = 0; k < w; k += 4) R(bx + k, base - h + 6, 2, 1, "#aeb2c6");
+    R(bx - 1, base - h - 3, w + 2, 3, t >= 5 ? "#f2c14e" : roof[i]);
+    R(bx + w / 2 - 2, base - 6, 4, 6, "#3b2a1a");
+    for (let k = 0; k < Math.min(t + 1, 4); k++) R(bx + 2 + k * 4, base - h + 3, 2, 2, "#f2c14e");
+    if (t >= 4) { R(bx - 1, base - h - 7, 2, h + 7, "#c4c7d8"); R(bx + w - 1, base - h - 7, 2, h + 7, "#c4c7d8"); }
+    if (t >= 2) { R(bx + w / 2, base - h - 10, 1, 7, "#f3efe0"); R(bx + w / 2 + 1, base - h - 10, 4, 3, roof[i]); } // 旗
+    if (t === 5) { R(bx - 2, base - h - 9, 2, 1, "#f2c14e"); R(bx + w, base - h - 9, 2, 1, "#f2c14e"); }
   });
-  return `<svg viewBox="0 0 96 54" width="100%" shape-rendering="crispEdges" style="display:block;border:2px solid var(--line);border-radius:4px" aria-label="街">${r.join("")}</svg>`;
+  // 屋台：市場（事例II）の段階＋全体で増える
+  const stalls = Math.min(5, ts[1] + Math.floor(sum / 6));
+  const awn = ["#ff6b6b", "#5ec8f2", "#f2c14e", "#7ee08a", "#ff9f6b"];
+  for (let k = 0; k < stalls; k++) { const x = 6 + k * 23; R(x, 46, 8, 3, "#8b5a2b"); R(x - 1, 44, 10, 2, awn[k]); for (let j = 0; j < 10; j += 2) R(x - 1 + j, 44, 1, 2, "#f3efe0"); }
+  // 街灯
+  const lamps = Math.min(6, Math.floor(sum / 3));
+  for (let k = 0; k < lamps; k++) { const x = 15 + k * 19; R(x, 40, 1, 10, "#3b4683"); R(x - 1, 39, 3, 2, "#ffe39a"); }
+  // 住人：合計の段階に応じて人数が増える（服の色がいろいろ）
+  const people = Math.min(14, 1 + sum);
+  const cloth = ["#ff6b6b", "#5ec8f2", "#f2c14e", "#7ee08a", "#b48cff", "#ff9f6b", "#f3efe0"];
+  for (let k = 0; k < people; k++) { const x = 3 + ((k * 37) % 112), y = 53 + (k % 2) * 3; R(x, y - 4, 2, 2, "#f5d6b4"); R(x, y - 2, 2, 3, cloth[k % cloth.length]); }
+  return `<svg viewBox="0 0 120 60" width="100%" shape-rendering="crispEdges" style="display:block;border:2px solid var(--line);border-radius:4px" aria-label="街">${r.join("")}</svg>`;
 }
 
 const pct = p => `<div class="bar mp" style="margin-top:3px"><i style="width:${p}%"></i></div>`;
@@ -90,17 +108,73 @@ window.vHomeP2 = function () {
    ${[...S1, ...S2].map(s => `<label style="display:grid;grid-template-columns:7em 1fr 3em;gap:8px;align-items:center;font-size:12px"><span>${s.slot}</span><input type="range" min="0" max="100" step="20" value="${M[s.id]}" data-m="${s.id}"><span class="pix">${M[s.id]}%</span></label>`).join("")}</section>`;
 };
 
+// ---- 科目ごとの地形（下から上へ登る進捗マップ） ----
+const THEME = {
+  fin: { name: "黄金の鉱山", sky: ["#3a2a1a", "#6b4a2a"], ground: "#5a4630", deco: "mine" },
+  eco: { name: "川の流れる平原", sky: ["#1d3b5a", "#2e6b4a"], ground: "#3d7a3a", deco: "river" },
+  mgt: { name: "城下町", sky: ["#2b2f6b", "#3a3f7a"], ground: "#4a5a3a", deco: "town" },
+  ops: { name: "工房の谷", sky: ["#3a2f2a", "#5a4a3a"], ground: "#4a4038", deco: "gear" },
+  law: { name: "白亜の神殿", sky: ["#2a3a5a", "#4a5a7a"], ground: "#6a7088", deco: "temple" },
+  it: { name: "水晶の洞窟", sky: ["#1a1030", "#2a1a4a"], ground: "#2a2050", deco: "crystal" },
+  sme: { name: "港町", sky: ["#1a3a5a", "#2a5a7a"], ground: "#c9b27a", deco: "sea" },
+  c1: { name: "組織の塔", sky: ["#2a1a2a", "#4a2a3a"], ground: "#3a3040", deco: "tower" },
+  c2: { name: "市場の塔", sky: ["#2a1a2a", "#4a2a3a"], ground: "#3a3040", deco: "tower" },
+  c3: { name: "工程の塔", sky: ["#2a1a2a", "#4a2a3a"], ground: "#3a3040", deco: "tower" },
+  c4: { name: "財宝の塔", sky: ["#2a1a2a", "#4a2a3a"], ground: "#3a3040", deco: "tower" }};
+function mapSvg(id) {
+  const list = (window.TOPICS_ALL && window.TOPICS_ALL[id]) || TOPICS.fin, th = THEME[id];
+  const W = 360, step = 84, H = 150 + list.length * step;
+  const pos = i => ({ x: W / 2 + Math.sin(i * 1.1) * 105, y: H - 70 - i * step }); // 下から上へ
+  const g = [];
+  g.push(`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${th.sky[0]}"/><stop offset="1" stop-color="${th.sky[1]}"/></linearGradient></defs>`);
+  g.push(`<rect width="${W}" height="${H}" fill="url(#sk)"/>`);
+  // 地形の飾り（科目ごと）
+  for (let k = 0; k < 18; k++) {
+    const x = (k * 97) % W, y = 60 + ((k * 151) % (H - 120)), side = Math.abs(x - W / 2) > 70;
+    if (!side) continue;
+    const d = th.deco;
+    if (d === "mine") g.push(`<polygon points="${x - 30},${y + 26} ${x},${y - 16} ${x + 30},${y + 26}" fill="#7a5a36"/><rect x="${x - 3}" y="${y + 6}" width="6" height="6" fill="#f2c14e"/>`);
+    if (d === "river") g.push(`<circle cx="${x}" cy="${y}" r="12" fill="#2e8b57"/><rect x="${x - 2}" y="${y + 10}" width="4" height="8" fill="#5a3b22"/>`);
+    if (d === "town") g.push(`<rect x="${x - 10}" y="${y - 8}" width="20" height="16" fill="#c9a26b"/><rect x="${x - 12}" y="${y - 12}" width="24" height="5" fill="#b5523b"/>`);
+    if (d === "gear") g.push(`<circle cx="${x}" cy="${y}" r="11" fill="none" stroke="#8f949e" stroke-width="5" stroke-dasharray="4 3"/><rect x="${x + 14}" y="${y - 20}" width="6" height="24" fill="#5a4a3a"/>`);
+    if (d === "temple") g.push(`<rect x="${x - 14}" y="${y - 14}" width="28" height="4" fill="#e6eef8"/>${[-10, -2, 6].map(o => `<rect x="${x + o}" y="${y - 10}" width="4" height="18" fill="#c4c7d8"/>`).join("")}`);
+    if (d === "crystal") g.push(`<polygon points="${x - 6},${y + 14} ${x},${y - 14} ${x + 6},${y + 14}" fill="#b48cff"/><polygon points="${x + 6},${y + 14} ${x + 12},${y - 2} ${x + 16},${y + 14}" fill="#5ec8f2"/>`);
+    if (d === "sea") g.push(`<rect x="${x - 18}" y="${y}" width="36" height="4" fill="#5ec8f2" opacity=".5"/><polygon points="${x - 8},${y - 2} ${x + 8},${y - 2} ${x + 5},${y + 4} ${x - 5},${y + 4}" fill="#8b5a2b"/><rect x="${x}" y="${y - 16}" width="2" height="14" fill="#f3efe0"/>`);
+    if (d === "tower") g.push(`<rect x="${x - 8}" y="${y - 22}" width="16" height="40" fill="#4a4058"/><rect x="${x - 3}" y="${y - 14}" width="6" height="6" fill="#f2c14e"/>`);
+  }
+  if (th.deco === "river") g.push(`<path d="M${W - 30} ${H} C ${W - 120} ${H * 0.7}, 60 ${H * 0.5}, ${W - 40} 0" stroke="#5ec8f2" stroke-width="18" fill="none" opacity=".55"/>`);
+  // 道
+  const pts = list.map((_, i) => pos(i)), top = { x: W / 2, y: 60 };
+  let dpath = `M${pts[0].x} ${H}`; pts.forEach(p => dpath += ` L${p.x} ${p.y}`); dpath += ` L${top.x} ${top.y}`;
+  g.push(`<path d="${dpath}" stroke="${th.ground}" stroke-width="26" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${dpath}" stroke="#f3efe0" stroke-width="2" fill="none" stroke-dasharray="6 8" opacity=".35"/>`);
+  // ボスの城（いちばん上）
+  g.push(`<g transform="translate(${top.x - 34},${top.y - 54})"><rect x="8" y="20" width="52" height="34" fill="#3a1a24"/><rect x="0" y="8" width="16" height="46" fill="#4a2030"/><rect x="52" y="8" width="16" height="46" fill="#4a2030"/><rect x="28" y="36" width="12" height="18" fill="#0c1024"/><rect x="31" y="0" width="2" height="20" fill="#f3efe0"/><rect x="33" y="0" width="10" height="6" fill="#ff6b6b"/></g>`);
+  g.push(`<text x="${top.x}" y="${top.y + 22}" text-anchor="middle" font-family="DotGothic16" font-size="13" fill="#ff6b6b" style="paint-order:stroke;stroke:#0c1024;stroke-width:4px">BOSS　10問中8問</text>`);
+  // 論点のステージ
+  let cur = list.findIndex(t => t[1] < 100); if (cur < 0) cur = list.length - 1;
+  list.forEach((t, i) => {
+    const p = pts[i], pr = t[1], r = 22, c = 2 * Math.PI * r, right = p.x < W / 2;
+    const fill = pr === 100 ? "#f2c14e" : pr > 0 ? "#2a3466" : "#1a2042";
+    g.push(`<circle cx="${p.x}" cy="${p.y}" r="${r + 5}" fill="#0c1024"/><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}"/>`);
+    if (pr > 0 && pr < 100) g.push(`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="none" stroke="#f2c14e" stroke-width="6" stroke-dasharray="${c * pr / 100} ${c}" transform="rotate(-90 ${p.x} ${p.y})"/>`);
+    g.push(`<text x="${p.x}" y="${p.y + 5}" text-anchor="middle" font-family="DotGothic16" font-size="13" fill="${pr === 100 ? "#141a33" : "#f3efe0"}">${pr === 100 ? "★" : i + 1}</text>`);
+    g.push(`<text x="${right ? p.x + 34 : p.x - 34}" y="${p.y - 2}" text-anchor="${right ? "start" : "end"}" font-family="M PLUS 1p" font-size="13" font-weight="700" fill="${pr ? "#f3efe0" : "#a7add0"}" style="paint-order:stroke;stroke:#0c1024;stroke-width:4px">${t[0]}</text><text x="${right ? p.x + 34 : p.x - 34}" y="${p.y + 15}" text-anchor="${right ? "start" : "end"}" font-family="DotGothic16" font-size="12" fill="#f2c14e" style="paint-order:stroke;stroke:#0c1024;stroke-width:4px">${pr}%</text>`);
+  });
+  // 主人公（いま挑戦中の論点の上）
+  const hp = pts[cur];
+  g.push(`<g transform="translate(${hp.x - 13},${hp.y - 70})">${heroSvg(1.6).replace("<svg ", '<svg x="0" y="0" ')}</g>`);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;border:3px solid var(--line);border-radius:6px" aria-label="${th.name}の進捗マップ">${g.join("")}</svg>`;
+}
+
 window.vAdvP2 = function () {
-  const list = TOPICS[advSubj] || TOPICS.fin, done = list.filter(t => t[1] === 100).length;
-  const s = [...S1, ...S2].find(x => x.id === advSubj), t = tier(M[advSubj]);
-  const nextAt = Math.min(100, (t + 1) * 20);
+  const all = [...S1, ...S2], s = all.find(x => x.id === advSubj), list = (window.TOPICS_ALL || {})[advSubj] || TOPICS.fin;
+  const done = list.filter(t => t[1] === 100).length, t = tier(M[advSubj]), nextAt = Math.min(100, (t + 1) * 20);
   return `
- <div class="chips" style="margin-bottom:10px">${S1.slice(0, 2).map(x => `<button class="chip" data-subj="${x.id}" aria-pressed="${advSubj === x.id}">${x.n}</button>`).join("")}<span class="muted" style="align-self:center">（例として2科目）</span></div>
- <section class="win"><div class="row" style="justify-content:space-between"><b class="pix" style="font-weight:400;font-size:16px">${s.n}</b><span class="pix" style="color:var(--gold);font-size:22px">${M[advSubj]}%</span></div>
-   ${pct(M[advSubj])}<div class="muted" style="margin-top:4px">論点 ${done} / ${list.length} クリア ・ ${TIER[t]}の${s.slot}（${nextAt}%で${TIER[Math.min(5, t + 1)]}の${s.slot}に進化）</div></section>
- <div class="path">${list.map((tp, i) => { const st = tp[1] === 100 ? "done" : tp[1] > 0 ? "now" : "lock"; const off = [0, 40, 60, 40, 0, -40, -60, -40][i % 8];
-   return `<button class="node ${st}" style="transform:translateX(${off}px)" aria-label="${tp[0]} ${tp[1]}%"><span class="ring" style="--p:${tp[1]}"></span><span class="nlabel">${tp[0]}<br><span class="pix">${tp[1]}%</span></span></button>`; }).join("")}
-   <div class="node boss"><span class="ring" style="--p:0"></span><span class="nlabel">ボス<br><span class="pix">10問中8問</span></span></div></div>`;
+ <div class="chips" style="margin-bottom:10px">${all.map(x => `<button class="chip" data-subj="${x.id}" aria-pressed="${advSubj === x.id}">${x.n.replace("・経済政策", "").replace("経営・政策", "")}</button>`).join("")}</div>
+ <section class="win" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b class="pix" style="font-weight:400;font-size:16px">${THEME[advSubj].name}<span class="muted">　${s.n}</span></b><span class="pix" style="color:var(--gold);font-size:22px">${M[advSubj]}%</span></div>
+   ${pct(M[advSubj])}<div class="muted" style="margin-top:4px">論点 ${done} / ${list.length} クリア ・ ${TIER[t]}の${s.slot}（${nextAt}%で${TIER[Math.min(5, t + 1)]}の${s.slot}へ）</div></section>
+ ${mapSvg(advSubj)}
+ <p class="muted">論点をタップすると、その論点の問題でバトル（本実装）。下から登って、いちばん上の城でボス戦。</p>`;
 };
 
 // 画面ごとの操作を追加
