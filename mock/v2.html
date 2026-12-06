@@ -140,7 +140,7 @@ const WRONG=[
 const SUBJ=[["財務・会計",62],["経済学・経済政策",41],["企業経営理論",33],["運営管理",18],["経営法務",12],["経営情報システム",26],["中小企業経営・政策",9],["事例I",8],["事例II",0],["事例III",0],["事例IV",20]];
 let tab="home",battle=null,wf="すべて",sub="wrong";
 const toast=t=>{const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("show"),1800)};
-const TABS=[["adv","冒険","M3 20l6-16 6 16M6 14h6M15 20l3-8 3 8"],["home","拠点","M3 11l9-7 9 7v9h-6v-6H9v6H3z"],["book","単語帳","M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"],["log","記録","M4 20V10M10 20V4M16 20v-7M22 20H2"]];
+const TABS=[["home","拠点","M3 11l9-7 9 7v9h-6v-6H9v6H3z"],["adv","冒険","M3 20l6-16 6 16M6 14h6M15 20l3-8 3 8"],["book","単語帳","M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"],["log","記録","M4 20V10M10 20V4M16 20v-7M22 20H2"]];
 function renderTabs(){$("#tabs").innerHTML=TABS.map(([k,l,d])=>`<button data-k="${k}" ${tab===k?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${d}"/></svg>${l}</button>`).join("");
  document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.k;battle=null;render();scrollTo(0,0)})}
 // ---- 画面 ----
@@ -173,7 +173,7 @@ function vBook(){const subs=["すべて","財務","経済学","経営法務","�
  <section class="win"><h2>間違えた問題（${list.length}問）</h2>
   <div class="chips">${subs.map(s=>`<button class="chip" data-wf="${s}" aria-pressed="${wf===s}">${s}</button>`).join("")}</div>
   <select id="topic" aria-label="論点で絞り込む"><option>論点：すべて</option>${[...new Set(list.map(w=>w.t))].map(t=>`<option>${t}</option>`).join("")}</select>
-  <div class="muted">間違えた回数の多い順</div>
+  <div class="row" style="justify-content:space-between"><span class="muted">間違えた回数の多い順</span><label class="muted"><input type="checkbox" id="showMastered"> 習熟済みも表示</label></div>
   ${list.map(w=>`<details class="item"><summary><span>${w.q}<br><span class="muted">${w.s}・${w.t}</span></span><span class="miss">×${w.n}回<br><span class="muted">${w.d}</span></span></summary><div class="ans">正解：<b>${w.a}</b><div class="exp">${w.e}</div></div></details>`).join("")}
   <button class="btn" data-go="battle" style="margin-top:10px">表示中の${list.length}問を解き直す</button></section>`}`}
 function vLog(){const wk=[90,45,120,75,50,65,0],mx=120;return `
