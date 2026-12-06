@@ -18,6 +18,7 @@ function raster(W, H, shapes, outline) {
   if (outline) { const o = g.map(r => r.slice()); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!g[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g[y + dy] && g[y + dy][x + dx] && g[y + dy][x + dx] !== "skip")) o[y][x] = outline; return o; }
   return g;
 }
+window.PIX = { raster: (...a) => raster(...a), toSvg: (...a) => toSvg(...a) };
 const toSvg = (g, px, extra = "") => { const H = g.length, W = g[0].length; let r = ""; g.forEach((row, y) => row.forEach((c, x) => { if (c) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${c}"/>`; })); return `<svg viewBox="0 0 ${W} ${H}" width="${W * px}" height="${H * px}" shape-rendering="crispEdges" aria-hidden="true" ${extra}>${r}</svg>`; };
 
 // ---- 相棒シン（オレンジの炎のドラゴン）：たまご → 幼竜 → 若竜 → 成竜 ----
@@ -25,41 +26,63 @@ const OR = "#ff8a3d", OR2 = "#d9612a", BEL = "#ffd9a8", HORN = "#fff1c9", K = "#
 const shinStage = () => avg() >= 80 ? 3 : avg() >= 40 ? 2 : avg() >= 1 ? 1 : 0;
 const SHIN_NAME = ["たまご", "幼竜", "若竜", "成竜"];
 window.shinSvg = function (px = 4, stage = shinStage()) {
-  const G = 40, sh = [];
-  if (stage === 0) sh.push({ e: [20, 27, 9, 11], c: "#fff1d6" }, { e: [17, 30, 6, 6], c: "#f7e2bd" }, { p: [[13, 20], [17, 17], [16, 22]], c: OR }, { p: [[23, 26], [27, 24], [26, 29]], c: OR }, { p: [[17, 33], [21, 32], [19, 35]], c: OR }, { l: [20, 16, 22, 20], c: "#e0c08a" }, { l: [22, 20, 21, 23], c: "#e0c08a" });
+  const GW = 64, GH = 46, sh = [];
+  if (stage === 0) { sh.push({ e: [32, 28, 12, 15], c: "#fff1d6" }, { e: [28, 32, 8, 9], c: "#f7e2bd" }, { p: [[22, 22], [28, 18], [27, 25]], c: OR }, { p: [[36, 30], [42, 27], [41, 34]], c: OR }, { p: [[27, 38], [33, 36], [31, 41]], c: OR });
+    sh.push({ l: [32, 14, 35, 20], c: "#e0c08a" }, { l: [35, 20, 33, 24], c: "#e0c08a" }, { e: [37, 20, 2, 3], c: "#fffaf0" }); }
   else {
-    const s = [0, 0.72, 0.92, 1.12][stage], cx = 20, base = 39, P = (x, y) => [cx + x * s, base - y * s], M = pts => pts.map(([x, y]) => P(x, y)), MR = pts => pts.map(([x, y]) => P(-x, y));
-    const DK = "#7a2a14", WG = stage === 3 ? "#d8452a" : "#c9482a", FL = "#ff5a1a", FY = "#ffcf4a";
-    if (stage === 3) [-1, 1].forEach(d => sh.push({ p: M([[9 * d, 3], [12 * d, 9], [11 * d, 5.5], [14 * d, 7], [12.5 * d, 2]]), c: FL }, { p: M([[10.5 * d, 3], [11.6 * d, 6.5], [12.5 * d, 3]]), c: FY })); // 足もとの炎
-    const wing = [[-3, 14], [-10, 25], [-17, 28], [-15, 22], [-18, 18], [-14, 16], [-16, 11], [-10, 12], [-6, 9]];
-    const wing1 = [[-3, 13], [-9, 20], [-13, 20], [-11, 15], [-12, 11], [-6, 10]];
-    [M, MR].forEach(f => { const w = stage === 1 ? wing1 : wing; sh.push({ p: f(w), c: WG });
-      const j = f([w[1]])[0], t = f([w[2]])[0], b0 = f([w[0]])[0]; sh.push({ l: [b0[0], b0[1], j[0], j[1]], c: DK }, { l: [j[0], j[1], t[0], t[1]], c: DK });
-      if (stage > 1) [w[4], w[6], w[8]].forEach(q => { const z = f([q])[0]; sh.push({ l: [j[0], j[1], z[0], z[1]], c: DK }); }); });
-    sh.push({ p: M([[3, 5], [12, 2], [16, 6], [15, 8], [11, 5], [5, 8]]), c: OR2 }); // しっぽ
-    if (stage >= 2) sh.push({ p: M([[14, 8], [16.5, 15], [16.5, 10], [19.5, 12], [18.5, 6.5], [15.5, 5]]), c: FL }, { p: M([[15.3, 8], [16.6, 12], [17.8, 8], [16.4, 6.5]]), c: FY });
-    else sh.push({ e: [...P(16.3, 7.5), 1.3, 1.6], c: FY });
-    [-1, 1].forEach(d => { sh.push({ e: [...P(4.6 * d, 4), 3 * s, 3.6 * s], c: OR }, { r: [...P(4.6 * d - 2.6, 1.6), 5.2 * s, 1.6 * s], c: OR2 }); // 足
-      [-1.8, 0, 1.8].forEach(o => sh.push({ r: [...P(4.6 * d + o - 0.4, 0.4), 1, 1], c: "#fff8e8" })); });
-    sh.push({ e: [...P(0, 8), 6 * s, 7 * s], c: OR }); // 体
-    sh.push({ e: [...P(3.6, 7.5), 2.4 * s, 5.4 * s], c: OR2 }); // 体の影
-    sh.push({ e: [...P(0, 7.5), 3.6 * s, 5.6 * s], c: BEL }); // おなか
-    [4.5, 7, 9.5, 12].forEach(y => { const a = P(-2.8, y), b = P(2.8, y); sh.push({ l: [a[0], a[1], b[0], b[1]], c: "#e9b47a" }); });
-    [-1, 1].forEach(d => { sh.push({ e: [...P(6 * d, 9.5), 1.8 * s, 2.8 * s], c: OR2 }); sh.push({ r: [...P(6 * d - 0.6, 7), 1, 1], c: "#fff8e8" }); }); // 腕と爪
-    sh.push({ e: [...P(0, 17), 5.6 * s, 4.8 * s], c: OR }); // 頭
-    sh.push({ e: [...P(-2, 19), 2.4 * s, 1.6 * s], c: "#ffb070" }); // 頭のつや
-    sh.push({ e: [...P(0, 14.3), 3.7 * s, 2.4 * s], c: "#ffa45e" }); // 鼻先
-    sh.push({ r: [...P(-1.6, 15), 1, 1], c: K }, { r: [...P(1.2, 15), 1, 1], c: K }); // 鼻の穴
-    [M, MR].forEach(f => { sh.push({ p: f([[-5, 17], [-8.8, 18.6], [-5.6, 15]]), c: OR2 }); }); // ほおのひれ
-    const HN = stage === 3 ? "#f2c14e" : HORN;
-    [M, MR].forEach(f => sh.push({ p: f(stage === 1 ? [[-3, 20], [-5.5, 23.5], [-4.8, 19.5]] : [[-3.4, 20], [-9, 26], [-6.6, 21.4], [-5, 18.6]]), c: HN })); // 角（後ろへ反る）
-    if (stage >= 2) [[-1.3, 21.2], [0, 24.2], [1.3, 21.2]].length && sh.push({ p: M([[-1.3, 21.4], [0, 24.2], [1.3, 21.4]]), c: OR2 }); // とさか
-    if (stage === 1) [-1, 1].forEach(d => { sh.push({ r: [...P(2.8 * d - 1, 18.6), 2, 2.4], c: K }, { r: [...P(2.8 * d - 1, 18.6), 1, 1], c: "#fff" }); }); // 丸い目
-    else [-1, 1].forEach(d => { const e = P(2.9 * d - 1.1, 18.4); sh.push({ r: [e[0], e[1], 2.4, 1.6], c: "#ffe066" }, { r: [e[0] + (d < 0 ? 1.4 : 0.2), e[1], 0.9, 1.6], c: K });
-      const a = P(4.8 * d, 19.6), b = P(1.4 * d, 18.9); sh.push({ l: [a[0], a[1], b[0], b[1]], c: K }); }); // するどい目と眉
-    if (stage === 3) sh.push({ e: [...P(0, 11), 1.4, 1.4], c: "#5ec8f2" }, { r: [...P(-0.5, 11.8), 0.8, 0.8], c: "#fff" }); // 胸の宝石
+    // 横向き（右向き）。原点＝体の真下の地面、yは上向き
+    const s = [0, 0.6, 0.82, 1][stage], hb = stage === 1 ? 1.35 : 1.15; // 幼竜は頭を大きめに
+    const ox = 35, oy = 44, P = (x, y) => [ox + x * s, oy - y * s];
+    const hx = 12, hy = 25; // 頭の付け根（頭の拡大の中心）
+    const H = (x, y) => P(hx + (x - hx) * hb, hy + (y - hy) * hb);
+    const poly = (pts, c, f = P) => sh.push({ p: pts.map(([x, y]) => f(x, y)), c });
+    const ell = (x, y, rx, ry, c, f = P, k = 1) => sh.push({ e: [...f(x, y), rx * s * k, ry * s * k], c });
+    const ln = (x1, y1, x2, y2, c, f = P) => { const a = f(x1, y1), b = f(x2, y2); sh.push({ l: [a[0], a[1], b[0], b[1]], c }); };
+    const DK = "#7a2a14", WG = "#c9482a", WGF = "#93331c", OR3 = "#b84a20", FL = "#ff5a1a", FY = "#ffcf4a", SP = "#a83a1e";
+    const big = stage >= 2;
+    // 奥の翼
+    const wing = (dx, dy, col) => { const W = big ? [[2, 15], [-2, 30], [-14, 33], [-13, 29], [-18, 26], [-15, 23], [-17, 18], [-13, 17], [-12, 13], [-4, 13]] : [[2, 15], [0, 24], [-8, 25], [-7, 22], [-10, 19], [-6, 17], [-6, 14]];
+      poly(W.map(([x, y]) => [x + dx, y + dy]), col); const w = [W[1][0] + dx, W[1][1] + dy];
+      ln(W[0][0] + dx, W[0][1] + dy, w[0], w[1], DK); (big ? [2, 4, 6, 8] : [2, 4]).forEach(i => ln(w[0], w[1], W[i][0] + dx, W[i][1] + dy, DK)); sh.push({ r: [...P(w[0] - 0.5, w[1] + 1.5), 1, 1], c: "#fff1c9" }); };
+    wing(5, 2, WGF);
+    // しっぽ（丸をつないで先を細く）
+    [[-7, 6, 4], [-11, 4.5, 3.6], [-15, 3.5, 3.2], [-19, 3.5, 2.8], [-22.5, 5, 2.4], [-25, 7.5, 2], [-26.5, 10.5, 1.6], [-27, 13.5, 1.3]].forEach(([x, y, r]) => ell(x, y, r, r, OR));
+    [[-11, 3.2], [-15, 2.2], [-19, 2.2], [-22.5, 3.4]].forEach(([x, y]) => ell(x, y, 2.2, 1.1, OR3));
+    if (big) { poly([[-29, 13], [-27, 20], [-26.5, 16], [-24, 18.5], [-25, 13.5], [-27, 12]], FL); poly([[-27.6, 14], [-26.8, 17.5], [-25.6, 14.2]], FY); }
+    else ell(-27.2, 15, 1.4, 1.8, FY);
+    // 奥の足
+    ell(-2, 5, 3.6, 4.6, OR3); sh.push({ r: [...P(-4, 1.6), 5 * s, 1.6 * s], c: OR3 }); ell(10, 5, 2.4, 4, OR3); sh.push({ r: [...P(9, 1.6), 3.6 * s, 1.6 * s], c: OR3 });
+    // 体
+    ell(0, 10, 9, 7.5, OR); ell(-3, 12.5, 5, 3, "#ffa45e");
+    ell(3, 8, 6, 5, BEL);
+    [6, 8, 10, 12].forEach(y => { const half = Math.sqrt(Math.max(0, 1 - ((y - 8) / 5) ** 2)) * 5; ln(3 - half + 0.8, y, 3 + half - 0.8, y, "#e9b47a"); });
+    // 背中のトゲ
+    if (stage >= 1) [[2, 17.2], [-3, 16.8], [-8, 15.2]].concat(big ? [[-12, 12.8]] : []).forEach(([x, y]) => poly([[x - 1.6, y - 1], [x - 1.2, y + 2.6], [x + 1.4, y - 1]], SP));
+    // 手前の足（後ろ足・前足）と爪
+    ell(-4, 6, 4.2, 5.2, OR); ell(-5.2, 7, 2, 2.6, "#ffa45e"); sh.push({ r: [...P(-7, 1.8), 7 * s, 1.8 * s], c: OR }); [-6.5, -4.5, -2.5].forEach(x => sh.push({ r: [...P(x + 2.6, 0.9), 1, 1], c: "#fff8e8" }));
+    ell(7, 7, 2.6, 3.6, OR); sh.push({ r: [...P(6, 3.5), 3 * s, 3 * s], c: OR }); sh.push({ r: [...P(5.6, 1.8), 4.6 * s, 1.8 * s], c: OR }); [8.4, 9.8].forEach(x => sh.push({ r: [...P(x, 0.9), 1, 1], c: "#fff8e8" }));
+    // 首（のどは明るい色とうろこ）
+    [[6, 15, 4.5], [8, 18.5, 4], [10, 21.5, 3.6], [11.5, 24, 3.4]].forEach(([x, y, r]) => ell(x, y, r, r, OR));
+    [[7.8, 14.6, 2.6], [9.6, 18, 2.4], [11.4, 21, 2.2]].forEach(([x, y, r]) => ell(x, y, r * 0.9, r, BEL));
+    [[8.6, 13.6], [10, 16.6], [11.4, 19.6]].forEach(([x, y]) => ln(x - 1.6, y, x + 1.2, y + 0.8, "#e9b47a"));
+    if (stage >= 1) [[9.5, 25.8], [7.6, 22.6], [5.6, 19.2]].forEach(([x, y]) => poly([[x - 1.4, y - 0.6], [x - 1.6, y + 2.4], [x + 1, y]], SP)); // 首のトゲ
+    // 手前の翼
+    wing(0, 0, WG);
+    // 頭
+    poly([[10.5, 27.4], [6.5, 29.2], [10, 25.2]], OR3, H); // ほおのひれ
+    const HN = stage === 3 ? "#f2c14e" : HORN, HN2 = stage === 3 ? "#c99a2a" : "#d9c79a";
+    if (stage === 1) { poly([[11.6, 30.2], [8.6, 33.6], [9.4, 30.4], [10.4, 29]], HN, H); }
+    else { poly([[12.6, 30.6], [7.4, 36.4], [9.4, 32], [11, 29.8]], HN2, H); poly([[11.6, 30.2], [5, 35], [7, 31.5], [10, 29]], HN, H); }
+    ell(13, 27, 5, 4.2, OR, H, hb); ell(11.6, 28.6, 2.4, 1.6, "#ffb070", H, hb);
+    poly([[15, 29], [22.5, 27.6], [23.5, 25.6], [22.5, 24], [15, 24]], OR, H); // 口先
+    poly([[15, 24.6], [21.5, 23.9], [20, 22.4], [15, 22.6]], OR3, H); // 下あご
+    ln(16, 24.3, 22.3, 24.1, K, H); sh.push({ r: [...H(20.2, 24.8), 1, 1], c: "#fff" }); if (big) sh.push({ r: [...H(17.6, 24.8), 1, 1], c: "#fff" });
+    sh.push({ r: [...H(21.6, 27.2), 1, 1], c: K }); // 鼻の穴
+    if (big) { const e = H(15, 28.4); sh.push({ r: [e[0], e[1], 2.6, 1.8], c: "#ffe066" }, { r: [e[0] + 1.2, e[1], 1, 1.8], c: K }); ln(13, 30, 17.8, 29.2, K, H); } // するどい目と眉
+    else { const e = H(14.8, 28.6); sh.push({ r: [e[0], e[1], 2.4, 2.6], c: K }, { r: [e[0], e[1], 1, 1], c: "#fff" }); }
+    if (stage === 3) { ell(4, 11, 1.4, 1.4, "#5ec8f2", P, 1 / s); sh.push({ r: [...P(3.2, 11.8), 0.9, 0.9], c: "#fff" }); poly([[23.5, 26], [27, 27.6], [26, 25.4], [28.6, 24.8], [25.6, 24], [23.4, 24.6]], FL, H); } // 胸の宝石・口の火
   }
-  return toSvg(raster(G, G, sh, K), px * 0.64, `aria-label="シン（${SHIN_NAME[stage]}）"`);
+  return toSvg(raster(GW, GH, sh, K), px * 0.42, `aria-label="シン（${SHIN_NAME[stage]}）"`);
 };
 
 // ---- 演出（2〜3秒・タップで飛ばせる） ----
@@ -74,7 +97,7 @@ window.introMovie = (name, color, done) => movie(`<div class="mv-bg"></div><div 
 window.winMovie = (name, done) => movie(`<div class="mv-bg win"></div><div class="mv-hero">${window.P2.hero(5)}</div><div class="mv-shin">${shinSvg(8)}</div><div class="mv-box"><span class="pix">${name}</span> をたおした！<br><span style="color:var(--gold)">EXP +40 ・ GOLD +40</span></div>`, 2600, done);
 function talk(lines, done) { // 会話（タップで次へ）
   let i = 0; const o = document.createElement("div"); o.className = "movie talk";
-  const face = who => who === "シン" ? shinSvg(10) : who === "あなた" ? window.P2.hero(5) : who.startsWith("B:") ? mon(BOSS[who.slice(2)].c, 11, BOSS[who.slice(2)].k) : residentSvg(8, who);
+  const face = who => who === "シン" ? shinSvg(10) : who === "あなた" ? window.P2.hero(5) : who.startsWith("B:") ? window.bossSvg(who.slice(2), 5) : residentSvg(8, who);
   const name = who => who.startsWith("B:") ? BOSS[who.slice(2)].n : who;
   const draw = () => { const [who, text] = lines[i]; o.innerHTML = `<div class="mv-bg ${who.startsWith("B:") ? "boss" : ""}"></div><div class="mv-face">${face(who)}</div><div class="mv-box"><div class="pix" style="color:${who.startsWith("B:") ? "var(--hp)" : "var(--mp)"};font-size:13px">${name(who)}</div>${text}<div class="next">▼ タップで次へ（${i + 1}/${lines.length}）</div></div>`; };
   draw(); document.body.appendChild(o);
@@ -91,17 +114,17 @@ const BOSS = {
     post: [["B:fin", "バ、バランスシートガ……一致シタ……。見事……"], ["シン", "やったー！ 鉱山に光がもどったよ！"], ["シン", "剣が金色にかがやいてる……！ 次へ行こう！"]] },
   eco: { n: "需給の双頭竜", c: "#5ec8f2", k: "bat", pre: [["シン", "川の上流で、ふたつの声がケンカしてる……？"], ["B:eco", "「高く売りたい！」「安く買いたい！」……ならば勝負で決めようぞ！"], ["シン", "答えは、ふたつの線が交わるところ。グラフを思い出して！"]],
     post: [["B:eco", "均衡……か。我らの負けだ、旅の者よ。"], ["シン", "平原に風がもどった！ 盾も強くなったね！"]] },
-  mgt: { n: "迷いの軍師", c: "#b48cff", k: "ghost", pre: [["B:mgt", "ふふ……。強みも弱みも知らぬ者に、勝利はない。"], ["あなた", "外の機会と脅威も、ちゃんと見てきた。"], ["シン", "修行の成果を見せてやろう！"]],
+  mgt: { n: "迷いの軍師", c: "#b48cff", k: "ghost", pre: [["B:mgt", "ふふ……。強みも弱みも知らぬ者に、勝利はない。"], ["シン", "外の機会と脅威も、ちゃんと見てきたもんね！"], ["シン", "修行の成果を見せてやろう！"]],
     post: [["B:mgt", "……その戦略、見事。わたしの迷いも晴れたようだ。"], ["シン", "城下町に人がもどってきたよ！"]] },
-  ops: { n: "歯車の大巨人", c: "#8f949e", k: "slime", pre: [["B:ops", "ムダ・ムラ・ムリ……排除……排除スル……"], ["シン", "工程のことなら、ぼくたちも負けないよ！"], ["あなた", "ボトルネックを見つければいい。"]],
+  ops: { n: "歯車の大巨人", c: "#8f949e", k: "slime", pre: [["B:ops", "ムダ・ムラ・ムリ……排除……排除スル……"], ["シン", "工程のことなら、ぼくたちも負けないよ！"], ["シン", "ボトルネックを見つければ勝てるよ！"]],
     post: [["B:ops", "カイゼン……カンリョウ……"], ["シン", "谷の工房が、また動き出した！"]] },
-  law: { n: "条文の番人", c: "#e6eef8", k: "ghost", pre: [["B:law", "第一条！ 根拠なき者の通行を禁ず！"], ["シン", "根拠なら、ちゃんと頭に入ってるよ！"], ["あなた", "いくぞ、シン！"]],
+  law: { n: "条文の番人", c: "#e6eef8", k: "ghost", pre: [["B:law", "第一条！ 根拠なき者の通行を禁ず！"], ["シン", "根拠なら、ちゃんと頭に入ってるよ！"], ["B:law", "ならば示してみよ！"]],
     post: [["B:law", "……異議なし。通ってよろしい。"], ["シン", "神殿の鐘が鳴ってる！ 兜もピカピカだ！"]] },
-  it: { n: "電脳の大蜘蛛", c: "#7ee08a", k: "bat", pre: [["B:it", "ゼロとイチの糸で、からめとってあげる……"], ["シン", "仕組みがわかれば、糸なんてこわくない！"], ["あなた", "魔法の書、ひらけ！"]],
+  it: { n: "電脳の大蜘蛛", c: "#7ee08a", k: "bat", pre: [["B:it", "ゼロとイチの糸で、からめとってあげる……"], ["シン", "仕組みがわかれば、糸なんてこわくない！"], ["B:it", "ふふ……やってごらん？"]],
     post: [["B:it", "エラー……エラー……再起動……シマス……"], ["シン", "洞窟の水晶が光ってる！ 魔法の書も強くなった！"]] },
   sme: { n: "霧の海賊船長", c: "#ff6b6b", k: "slime", pre: [["B:sme", "ガハハ！ 白書の数字、ぜんぶ覚えてるってのかい？"], ["シン", "白書の地図なら、ちゃんと読んできたよ！"], ["B:sme", "おもしれえ、かかってきな！"]],
     post: [["B:sme", "まいった！ 港はお前さんたちに返すぜ。"], ["シン", "港の霧が晴れた！ マントが風になびいてる！"]] },
-  c1: { n: "組織の塔の主", c: "#6b6fae", k: "ghost", pre: [["B:c1", "人を動かすのは仕組みか、想いか……。答えてみよ。"], ["シン", "社長さんの想いと、組織の仕組み。両方だよね！"], ["あなた", "与件文に、ちゃんと書いてある。"]],
+  c1: { n: "組織の塔の主", c: "#6b6fae", k: "ghost", pre: [["B:c1", "人を動かすのは仕組みか、想いか……。答えてみよ。"], ["シン", "社長さんの想いと、組織の仕組み。両方だよね！"], ["シン", "答えは与件文の中にあるよ！"]],
     post: [["B:c1", "……よかろう。この会社の未来、そなたに託す。"], ["長老", "おお、役所に灯りがともったぞ！"], ["シン", "街がひとまわり大きくなったね！"]] },
   c2: { n: "市場の塔の主", c: "#b5523b", k: "bat", pre: [["B:c2", "客の心をつかめぬ者は、ここで終わりよ。"], ["シン", "だれに、何を、どうやって。だよね！"]], post: [["B:c2", "……その提案、買った！"], ["商人", "市場ににぎわいがもどってきたよ！"]] },
   c3: { n: "工程の塔の主", c: "#8f949e", k: "slime", pre: [["B:c3", "納期は待ってくれんぞ！"], ["シン", "生産計画と現場の改善、両方でいこう！"]], post: [["B:c3", "……ふむ、この工場はもう大丈夫だ。"], ["大工", "工房の槌の音、聞こえるかい？"]] },
@@ -109,10 +132,10 @@ const BOSS = {
 
 // 章の物語（5〜8行・明るい冒険＋少し熱い）
 const STORY = {
-  prologue: [["シン", "……あ、目がさめた？ はじめまして！ ぼくはシン。見習いのドラゴンだよ。"], ["シン", "ここは中小企業の国。たくさんの会社と、がんばる人たちが暮らしているんだ。"], ["シン", "でもいま、国じゅうが「経営の悩み」の霧につつまれてる……。"], ["シン", "霧を晴らせるのは、知識の力を持つ「中小企業診断士」だけなんだって。"], ["あなた", "……それなら、わたしが目指す。"], ["シン", "そうこなくっちゃ！ いっしょに合格の城まで行こう！"]],
-  ch1: [["シン", "見て！ ここが1次の大陸。7つのダンジョンに、それぞれボスがいるよ。"], ["シン", "どこから行ってもいいんだ。得意な場所から攻めるのも作戦だよ。"], ["シン", "7体のボスをぜんぶ倒すと、北の「1次試験の門」がひらく。"], ["あなた", "1日1問でも、前に進めばいいんだよね。"], ["シン", "そのとおり！ ぼくも、きみといっしょに大きくなるからね！"]],
-  ch2: [["シン", "門をこえた……！ ここが2次の大陸だよ。"], ["シン", "4つの塔には、本当に困っている会社の話が眠ってる。"], ["シン", "知識を組み合わせて、会社を助ける力がためされるんだ。"], ["長老", "旅の方！ どうか塔の霧を晴らしてくだされ。街のみなが待っておる。"], ["あなた", "まかせて。かならず助ける。"], ["シン", "塔を攻略するたびに、きみの街も大きくなるよ。いこう！"]],
-  fin: [["シン", "ついに来たね……合格の城。"], ["シン", "ここでは、これまでのぜんぶの科目から問題が出る。"], ["シン", "でも大丈夫。きみが毎日つみ重ねてきたこと、ぼくはぜんぶ見てたよ。"], ["町長", "街のみんなも、外で応援しておりますぞ！"], ["あなた", "シン、ありがとう。最後までいっしょに行こう。"], ["シン", "うん！ 合格の城の門、ひらけーっ！"]]};
+  prologue: [["シン", "……あ、目がさめた？ はじめまして！ ぼくはシン。見習いのドラゴンだよ。"], ["シン", "ここは中小企業の国。たくさんの会社と、がんばる人たちが暮らしているんだ。"], ["シン", "でもいま、国じゅうが「経営の悩み」の霧につつまれてる……。"], ["シン", "霧を晴らせるのは、知識の力を持つ「中小企業診断士」だけなんだって。"], ["シン", "……え、きみが目指してくれるの！？"], ["シン", "そうこなくっちゃ！ いっしょに合格の城まで行こう！"]],
+  ch1: [["シン", "見て！ ここが1次の大陸。7つのダンジョンに、それぞれボスがいるよ。"], ["シン", "どこから行ってもいいんだ。得意な場所から攻めるのも作戦だよ。"], ["シン", "7体のボスをぜんぶ倒すと、北の「1次試験の門」がひらく。"], ["シン", "1日1問でも、前に進めばだいじょうぶ。"], ["シン", "そのとおり！ ぼくも、きみといっしょに大きくなるからね！"]],
+  ch2: [["シン", "門をこえた……！ ここが2次の大陸だよ。"], ["シン", "4つの塔には、本当に困っている会社の話が眠ってる。"], ["シン", "知識を組み合わせて、会社を助ける力がためされるんだ。"], ["長老", "旅の方！ どうか塔の霧を晴らしてくだされ。街のみなが待っておる。"], ["シン", "まかせて！ ぼくたちが、かならず助けるよ！"], ["シン", "塔を攻略するたびに、きみの街も大きくなるよ。いこう！"]],
+  fin: [["シン", "ついに来たね……合格の城。"], ["シン", "ここでは、これまでのぜんぶの科目から問題が出る。"], ["シン", "でも大丈夫。きみが毎日つみ重ねてきたこと、ぼくはぜんぶ見てたよ。"], ["町長", "街のみんなも、外で応援しておりますぞ！"], ["シン", "さあ、最後までいっしょに行こう！"], ["シン", "うん！ 合格の城の門、ひらけーっ！"]]};
 // 街の人の声（街の発展に合わせて変わる・頼みごと）
 const TOWN_TALK = [
   [["長老", "まだテントばかりで、夜は冷えるのう……。"], ["長老", "事例の塔を攻略してくれたら、家が建てられるんじゃが。"]],
@@ -121,7 +144,7 @@ const TOWN_TALK = [
   [["大工", "石の館だ！ こんな立派な仕事、腕が鳴ったぜ。"], ["大工", "財宝の塔のお宝で、もっとでかい建物を建てようや！"]],
   [["パン屋", "城館ですって！ 近くの村からも人が引っ越してきたのよ。"], ["パン屋", "焼きたてのパン、冒険のおともにどうぞ！"]],
   [["町長", "黄金の殿堂……！ この街は国いちばんになりました。"], ["町長", "あなたこそ、この国の診断士ですな！"]]];
-window.bossSequence = id => { const b = BOSS[id]; movie(`<div class="mv-bg boss"></div><div class="warn">⚠ WARNING ⚠</div>`, 1800, () => talk(b.pre, () => movie(`<div class="mv-bg boss"></div><div class="mv-mon">${mon(b.c, 14, b.k)}</div><div class="mv-box"><span class="pix" style="color:var(--hp)">${b.n}</span> があらわれた！<br><span class="muted">10問中8問正解で勝利（モック：バトルは省略）</span></div>`, 2600, () => movie(`<div class="mv-bg win"></div><div class="victory">VICTORY!</div>`, 2000, () => talk(b.post))))); };
+window.bossSequence = id => { const b = BOSS[id]; movie(`<div class="mv-bg boss"></div><div class="warn">⚠ WARNING ⚠</div>`, 1800, () => talk(b.pre, () => movie(`<div class="mv-bg boss"></div><div class="mv-mon">${window.bossSvg(id, 6)}</div><div class="mv-box"><span class="pix" style="color:var(--hp)">${b.n}</span> があらわれた！<br><span class="muted">10問中8問正解で勝利（モック：バトルは省略）</span></div>`, 2600, () => movie(`<div class="mv-bg win"></div><div class="victory">VICTORY!</div>`, 2000, () => talk(b.post))))); };
 
 // ---- ワールドマップ ----
 const PLACE = { fin: "黄金の鉱山", eco: "平原の風車村", mgt: "城下町", ops: "工房の谷", law: "白亜の神殿", it: "水晶の洞窟", sme: "霧の港町", c1: "組織の塔", c2: "市場の塔", c3: "工程の塔", c4: "財宝の塔" };
@@ -142,7 +165,7 @@ window.vWorld = function () {
   <div class="muted">物語（章のはじまりで1回だけ流れます）</div>
   <div class="chips" style="margin:6px 0 10px">${[["prologue", "序章"], ["ch1", "第1章"], ["ch2", "第2章"], ["fin", "終章"]].map(([k, l]) => `<button class="chip" data-story="${k}">${l}</button>`).join("")}</div>
   <div class="muted">ボス戦の演出（戦う前と倒した後に会話）</div>
-  <div class="chips" style="margin-top:6px">${Object.keys(BOSS).map(k => `<button class="chip" data-boss="${k}">${BOSS[k].n}</button>`).join("")}</div></section>`;
+  <div class="bossgrid">${Object.keys(BOSS).map(k => `<button data-boss="${k}">${window.bossSvg ? window.bossSvg(k, 1.5) : ""}<span>${BOSS[k].n}</span></button>`).join("")}</div></section>`;
 };
 
 // ---- チュートリアル（体験型・シンが指し示す） ----
@@ -178,7 +201,7 @@ let worldMode = true;
 const advP2 = window.vAdvP2;
 window.vAdvP2 = function () { return worldMode ? window.vWorld() : `<button class="btn ghost sm" id="toWorld" style="margin-bottom:10px">← ワールドマップ</button>` + advP2() + `<button class="btn" data-go="battle" style="margin-top:10px">いま挑戦中の論点でバトル開始</button>`; };
 const homeP2 = window.vHomeP2;
-window.vHomeP2 = function () { return `<section class="win"><div class="row" style="gap:12px"><div style="flex:none">${shinSvg(6)}</div><div><div class="pix" style="color:var(--mp)">シン（${SHIN_NAME[shinStage()]}）</div><div style="font-size:13px">今日も1問からいこう！ 連続23日、すごいよ！</div><button class="btn sm" id="tutStart" style="margin-top:6px">チュートリアルを試す（モック）</button></div></div><div class="muted" style="margin-top:6px">シンは全科目の習熟度で育ちます：たまご→幼竜（1%〜）→若竜（40%〜）→成竜（80%〜）</div><div class="row" style="justify-content:space-around;margin-top:6px">${[0, 1, 2, 3].map(s => `<div style="text-align:center">${shinSvg(3, s)}<div class="muted">${SHIN_NAME[s]}</div></div>`).join("")}</div></section>` + homeP2().replace(/(<svg viewBox="0 0 120 60"[\s\S]*?<\/svg>)/, `$1<button class="btn ghost sm" id="townTalk" style="margin-top:8px">街の人と話す（街の発展で会話が変わる）</button>`); };
+window.vHomeP2 = function () { return `<section class="win"><div class="row" style="gap:12px"><div style="flex:none">${shinSvg(8)}</div><div><div class="pix" style="color:var(--mp)">シン（${SHIN_NAME[shinStage()]}）</div><div style="font-size:13px">今日も1問からいこう！ 連続23日、すごいよ！</div><button class="btn sm" id="tutStart" style="margin-top:6px">チュートリアルを試す（モック）</button></div></div><div class="muted" style="margin-top:6px">シンは全科目の習熟度で育ちます：たまご→幼竜（1%〜）→若竜（40%〜）→成竜（80%〜）</div><div class="row" style="justify-content:space-around;margin-top:6px">${[0, 1, 2, 3].map(s => `<div style="text-align:center">${shinSvg(3, s)}<div class="muted">${SHIN_NAME[s]}</div></div>`).join("")}</div></section>` + homeP2().replace(/(<svg viewBox="0 0 120 60"[\s\S]*?<\/svg>)/, `$1<button class="btn ghost sm" id="townTalk" style="margin-top:8px">街の人と話す（街の発展で会話が変わる）</button>`); };
 const prevBind = window.bindExtra;
 window.bindExtra = function () {
   prevBind && prevBind();
@@ -202,6 +225,7 @@ css.textContent = `
 .world{position:relative;border:3px solid var(--line);border-radius:6px;overflow:hidden}
 .wnode{position:absolute;transform:translate(-50%,calc(-100% + 22px));background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink);padding:0}
 .whit{display:block;width:56px;height:56px}
+.bossgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.bossgrid button{background:var(--panel2);border:2px solid var(--line);border-radius:6px;color:var(--ink);padding:4px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:11px}
 .wic{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#2a3466;border:3px solid var(--line);font-size:20px;box-shadow:0 3px 0 #0c1024}
 .wic.tower{border-radius:6px;background:#4a2a3a}
 .wnode.clear .wic{background:var(--gold);color:var(--night)}
