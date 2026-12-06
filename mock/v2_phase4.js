@@ -25,7 +25,8 @@ const WORDS = [
     rel: { cols: ["クロスSWOT", "SWOT分析"], rows: [["何をするか", "4つを掛け合わせて戦略案を出す", "強み・弱み・機会・脅威を整理する"], ["順番", "SWOTのあと", "先に行う"]] } },
   { s: "sme", tp: "中小企業の定義", t: "小規模企業者", y: "しょうきぼきぎょうしゃ", got: true, m: "中小企業基本法で、従業員が製造業その他は20人以下、商業（卸売・小売）・サービス業は5人以下の事業者。",
     rel: { cols: ["業種", "中小企業者", "小規模企業者"], rows: [["製造業その他", "資本金3億円以下 または 300人以下", "20人以下"], ["卸売業", "1億円以下 または 100人以下", "5人以下"], ["小売業", "5千万円以下 または 50人以下", "5人以下"], ["サービス業", "5千万円以下 または 100人以下", "5人以下"]], head: true } }];
-const TOTAL = 1100, GOT = 486;
+const TOTAL = 1100, GOT = 486, SGOT = { fin: 71, eco: 52, mgt: 48, ops: 39, law: 33, it: 45, sme: 28 };
+const NO = {}; { const seen = {}; WORDS.forEach((w, i) => { const k = Object.keys(SUBJ).indexOf(w.s); seen[w.s] = (seen[w.s] || 0) + 1; NO[i] = String(k * 100 + 12 + seen[w.s] * 7).padStart(4, "0"); }); }
 let wq = "", ws = "all", card = null, known = {};
 const relTable = rel => { const cols = rel.head ? rel.cols : ["", ...rel.cols];
   return `<table class="cmp"><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr>${rel.rows.map(row => `<tr>${row.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join("")}</tr>`).join("")}</table>`; };
@@ -37,8 +38,8 @@ function wordsView() {
   <div class="bar mp" style="margin-top:4px"><i style="width:${GOT / TOTAL * 100}%"></i></div><div class="muted" style="margin-top:4px">バトルでその用語の問題を解くと登録されます。未登録（？？？）もタップすれば読めます。</div>
   <button class="btn" id="cardStart" style="margin-top:8px">カードで覚える（登録済み・まだの用語から）</button></section>
  <input id="wq" class="search" type="search" placeholder="用語をさがす（例：DRAM）" value="${wq}">
- <div class="chips" style="margin:8px 0 10px"><button class="chip" data-ws="all" aria-pressed="${ws === "all"}">すべて</button>${Object.entries(SUBJ).map(([k, n]) => `<button class="chip" data-ws="${k}" aria-pressed="${ws === k}">${n.replace("・経済政策", "").replace("経営・政策", "")}</button>`).join("")}</div>
- ${Object.entries(byTopic).map(([k, ws2]) => `<section class="win wgroup"><h2>${k.split("｜")[1]}<span class="muted">　${k.split("｜")[0]}</span></h2>${ws2.map(w => `<button class="wrow ${w.got ? "" : "unk"}" data-word="${WORDS.indexOf(w)}"><b>${w.got || wq ? w.t : "？？？"}</b><span>${w.got || wq ? w.m.slice(0, 34) + "…" : "まだ出会っていない用語（タップで読める）"}</span>${known[WORDS.indexOf(w)] ? `<i class="ok">覚えた</i>` : ""}</button>`).join("")}</section>`).join("") || `<div class="soon">見つかりませんでした</div>`}
+ <div class="chips" style="margin:8px 0 10px"><button class="chip" data-ws="all" aria-pressed="${ws === "all"}">すべて</button></div><div class="zgrid">${Object.entries(SUBJ).map(([k, n]) => `<button class="zc" data-ws="${k}" aria-pressed="${ws === k}"><b>${n}</b><span class="pix">${SGOT[k]}<small>/100</small></span><div class="bar mp"><i style="width:${SGOT[k]}%"></i></div></button>`).join("")}</div>
+ ${Object.entries(byTopic).map(([k, ws2]) => `<section class="win wgroup"><h2>${k.split("｜")[1]}<span class="muted">　${k.split("｜")[0]}</span></h2>${ws2.map(w => `<button class="wrow ${w.got ? "" : "unk"}" data-word="${WORDS.indexOf(w)}"><b><span class="no">No.${NO[WORDS.indexOf(w)]}</span>${w.got || wq ? w.t : "？？？"}</b><span>${w.got || wq ? w.m.slice(0, 34) + "…" : "まだ出会っていない用語（タップで読める）"}</span>${known[WORDS.indexOf(w)] ? `<i class="ok">覚えた</i>` : ""}</button>`).join("")}</section>`).join("") || `<div class="soon">見つかりませんでした</div>`}
  <p class="muted">モックは各科目の例だけ。本実装では科目→論点ごとに1,100語が並びます。</p>`;
 }
 function wordSheet(i) {
@@ -126,6 +127,7 @@ css.textContent = `
 .wgroup{margin-bottom:10px}.wgroup h2{font-size:15px}
 .wrow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;text-align:left;background:none;border:0;border-top:1px dashed var(--line);padding:8px 2px;color:var(--ink);cursor:pointer}
 .wrow b{font-size:15px}.wrow span{grid-column:1;font-size:12px;color:var(--muted)}.wrow .ok{grid-row:1/3;grid-column:2;align-self:center;font:11px var(--px);color:var(--night);background:var(--gold);padding:2px 6px;border-radius:4px;font-style:normal}
+.no{font:11px var(--px);color:var(--gold);margin-right:8px}.zgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}.zc{background:var(--panel2);border:2px solid var(--line);border-radius:6px;color:var(--ink);padding:6px 8px;text-align:left;cursor:pointer;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 6px}.zc[aria-pressed=true]{border-color:var(--gold)}.zc b{font-size:12px}.zc span{color:var(--gold);font-size:16px}.zc small{font-size:10px;color:var(--muted)}.zc .bar{grid-column:1/3;height:5px}
 .wrow.unk b{color:var(--muted);letter-spacing:2px}
 .cmp{width:100%;border-collapse:collapse;font-size:12px}.cmp th,.cmp td{border:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}.cmp tr:first-child th{background:#2a3466;color:var(--gold)}.cmp th{background:#1d2450;font-weight:700}
 .sheet{position:fixed;inset:0;z-index:25;background:#0c1024cc;display:flex;align-items:flex-end;justify-content:center}
