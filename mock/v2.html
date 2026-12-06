@@ -102,7 +102,7 @@ select{width:100%;background:var(--deep);color:var(--ink);border:1px solid var(-
 </style>
 
 <div class="app">
-  <span class="tag">MOCK v2.0 フェーズ①②③ ・ 例のデータで表示中</span>
+  <span class="tag">MOCK v2.0 フェーズ①〜④ ・ 例のデータで表示中</span>
   <header class="top">
     <span class="lv" id="lv">Lv 8</span>
     <div class="bar"><i style="width:62%"></i></div>
@@ -119,6 +119,7 @@ select{width:100%;background:var(--deep);color:var(--ink);border:1px solid var(-
 <script src="v2_world.js" defer></script>
 <script src="v2_phase3.js" defer></script>
 <script src="v2_bosses.js" defer></script>
+<script src="v2_phase4.js" defer></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -143,7 +144,7 @@ const WRONG=[
  {s:"経済学",t:"IS-LM",q:"「流動性のわな」の状態の説明として正しいものは？",a:"LM曲線が水平で、金融政策が無効になる",e:"利子率が下限にあり、貨幣を増やしても利子率が下がりません。",n:1,d:"12/2"},
  {s:"運営管理",t:"在庫管理",q:"1日の使用量20個、調達期間5日、安全在庫30個のときの発注点は？",a:"130個",e:"20×5＋30＝130個。",n:1,d:"12/1"}];
 const SUBJ=[["財務・会計",62],["経済学・経済政策",41],["企業経営理論",33],["運営管理",18],["経営法務",12],["経営情報システム",26],["中小企業経営・政策",9],["事例I",8],["事例II",0],["事例III",0],["事例IV",20]];
-let tab="home",battle=null,wf="すべて",sub="wrong";
+let tab="home",battle=null,wf="すべて",sub="wrong";window.getSub=()=>sub;
 const toast=t=>{const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("show"),1800)};
 const TABS=[["home","拠点","M3 11l9-7 9 7v9h-6v-6H9v6H3z"],["adv","冒険","M3 20l6-16 6 16M6 14h6M15 20l3-8 3 8"],["book","単語帳","M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"],["log","記録","M4 20V10M10 20V4M16 20v-7M22 20H2"]];
 function renderTabs(){$("#tabs").innerHTML=TABS.map(([k,l,d])=>`<button data-k="${k}" ${tab===k?'aria-current="page"':""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${d}"/></svg>${l}</button>`).join("");
@@ -192,7 +193,7 @@ function vSettings(){return `
   <div class="set"><span>週の目標</span><b>15時間</b></div><div class="set"><span>毎日の通知</span><b>20:30</b></div>
   <div class="set"><span>振動</span><b>オン</b></div><div class="set"><span>記録をすべて消す</span><b style="color:var(--hp)">›</b></div></section>
  <p class="muted">「はじめの物語をもう一度見る」は削除しました。</p>`}
-function render(){renderTabs();$("#view").innerHTML=battle?vBattle():tab==="settings"?vSettings():{home:window.vHomeP2||vHome,adv:window.vAdvP2||vAdv,book:vBook,log:vLog}[tab]();bind();if(window.bindExtra)window.bindExtra()}
+function render(){renderTabs();$("#view").innerHTML=battle?vBattle():tab==="settings"?vSettings():{home:window.vHomeP2||vHome,adv:window.vAdvP2||vAdv,book:window.vBookP4||vBook,log:window.vLogP4||vLog}[tab]();bind();if(window.bindExtra)window.bindExtra()}
 window.rerender=render;
 function bind(){
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const g=b.dataset.go;
