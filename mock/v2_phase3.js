@@ -2,7 +2,7 @@
 {
 const $ = s => document.querySelector(s);
 const M = window.P2.M, S1 = window.P2.S1, S2 = window.P2.S2;
-const avg = () => { const v = Object.values(M); return Math.round(v.reduce((a, b) => a + b, 0) / v.length); };
+const avg = () => window.P2.avg();
 
 // ---- ドット絵を図形から作る（図形を格子に塗り、外側に輪郭線をつける） ----
 function raster(W, H, shapes, outline) {
@@ -149,16 +149,16 @@ window.bossSequence = id => { const b = BOSS[id]; movie(`<div class="mv-bg boss"
 // ---- ワールドマップ ----
 const PLACE = { fin: "黄金の鉱山", eco: "平原の風車村", mgt: "城下町", ops: "工房の谷", law: "白亜の神殿", it: "水晶の洞窟", sme: "霧の港町", c1: "組織の塔", c2: "市場の塔", c3: "工程の塔", c4: "財宝の塔" };
 window.vWorld = function () {
-  const all = [...S1, ...S2], done1 = S1.every(s => M[s.id] >= 100), done2 = S2.every(s => M[s.id] >= 100), Wd = window.WORLD;
-  const cleared = {}; all.forEach(s => cleared[s.id] = M[s.id] >= 100);
+  const all = [...S1, ...S2], done1 = S1.every(s => M[s.id] >= 100 || EX.has(s.id)), done2 = S2.every(s => M[s.id] >= 100), Wd = window.WORLD;
+  const cleared = {}, exempt = {}; all.forEach(s => { cleared[s.id] = M[s.id] >= 100; exempt[s.id] = EX.has(s.id); });
   const at = id => { const p = Wd.px(id); return `left:${p.x / Wd.W * 100}%;top:${p.y / Wd.H * 100}%`; };
-  const nodes = all.map(s => `<button class="wnode" data-subj="${s.id}" style="${at(s.id)}" aria-label="${PLACE[s.id]}（${s.n}）"><span class="whit"></span><span class="wl">${PLACE[s.id]}<b>${s.n.replace("・経済政策", "").replace("経営・政策", "")} ${M[s.id]}%</b></span></button>`).join("");
+  const nodes = all.map(s => `<button class="wnode" data-subj="${s.id}" style="${at(s.id)}" aria-label="${PLACE[s.id]}（${s.n}）"><span class="whit"></span><span class="wl ${EX.has(s.id) ? "exl" : ""}">${PLACE[s.id]}<b>${s.n.replace("・経済政策", "").replace("経営・政策", "")} ${EX.has(s.id) ? "免除" : M[s.id] + "%"}</b></span></button>`).join("");
   const hp = Wd.px("start");
   return `
  <section class="win" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><span class="pix" style="font-size:15px">合格の城まで</span><span class="pix" style="color:var(--gold);font-size:20px">1次まで244日</span></div>
-  <div class="muted">全科目の習熟 ${avg()}%　・　好きな場所から挑戦できます</div></section>
- <div class="world">${Wd.svg({ cleared, gateOpen: done1, castleOpen: done2 })}${nodes}
-  <button class="wnode gate" style="${at("gate")}"><span class="whit"></span><span class="wl">1次試験の門<b>${done1 ? "挑戦できる" : "🔒 7体のボスで解放"}</b></span></button>
+  <div class="muted">全科目の習熟 ${avg()}%${EX.size ? `（免除${EX.size}科目をのぞく）` : ""}　・　好きな場所から挑戦できます</div></section>
+ <div class="world">${Wd.svg({ cleared, exempt, gateOpen: done1, castleOpen: done2 })}${nodes}
+  <button class="wnode gate" style="${at("gate")}"><span class="whit"></span><span class="wl">1次試験の門<b>${done1 ? "挑戦できる" : EX.size ? `🔒 残り${7 - EX.size}体のボスで解放` : "🔒 7体のボスで解放"}</b></span></button>
   <button class="wnode castle" style="${at("castle")}"><span class="whit" style="width:96px;height:96px"></span><span class="wl">合格の城（ラスボス）<b>${done2 ? "挑戦できる" : "🔒 全ボスで解放"}</b></span></button>
   <div class="wshin" style="left:${(hp.x + 30) / Wd.W * 100}%;top:${(hp.y - 4) / Wd.H * 100}%">${window.P2.hero(0.9)}${shinSvg(1.3)}</div></div>
  <section class="win" style="margin-top:12px"><h2 style="margin-top:0">モックで見る</h2>
@@ -167,6 +167,25 @@ window.vWorld = function () {
   <div class="muted">ボス戦の演出（戦う前と倒した後に会話）</div>
   <div class="bossgrid">${Object.keys(BOSS).map(k => `<button data-boss="${k}">${window.bossSvg ? window.bossSvg(k, 1.5) : ""}<span>${BOSS[k].n}</span></button>`).join("")}</div></section>`;
 };
+
+// ---- 1次試験の科目免除 ----
+const EX = window.P2.EX;
+function exemptPicker(done, fromSettings) {
+  const sel = new Set(EX), before = new Set(EX), o = document.createElement("div"); o.className = "movie talk expick";
+  const draw = () => { const all1 = S1.every(s => sel.has(s.id)), back = [...before].filter(k => !sel.has(k));
+    o.innerHTML = `<div class="mv-bg"></div><div class="exbox2 win"><div class="row" style="gap:10px">${shinSvg(5)}<div><div class="pix" style="color:var(--mp)">シン</div>${fromSettings ? "免除の科目を変えるんだね。" : "ところで、1次試験で免除されている科目はある？"}<div class="muted">免除した科目は「達成済み」になって、単語帳や出題から外れるよ。あとから設定で変えられるからね。</div></div></div>
+     <button class="exopt ${sel.size === 0 ? "on" : ""}" data-ex="none">免除はない</button>
+     <div class="exgrid">${S1.map(s => `<button class="exopt ${sel.has(s.id) ? "on" : ""}" data-ex="${s.id}">${s.n}</button>`).join("")}</div>
+     <button class="exopt ${all1 ? "on" : ""}" data-ex="all">1次は合格済み（2次だけ受ける）</button>
+     ${back.length ? `<div class="exwarn">免除をやめる科目：${back.map(k => S1.find(s => s.id === k).n).join("・")}<br>これまでの解答の記録から、習熟度を計算し直します（記録がなければ0%から）。</div>` : ""}
+     <button class="btn" id="exOk" style="margin-top:10px">${fromSettings ? "この内容で変更する" : "これで決定"}</button></div>`;
+    o.querySelectorAll("[data-ex]").forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.ex;
+      if (k === "none") sel.clear(); else if (k === "all") { if (S1.every(s => sel.has(s.id))) sel.clear(); else S1.forEach(s => sel.add(s.id)); } else sel.has(k) ? sel.delete(k) : sel.add(k); draw(); });
+    o.querySelector("#exOk").onclick = e => { e.stopPropagation(); EX.clear(); sel.forEach(k => EX.add(k)); o.remove(); window.rerender(); done && done(); }; };
+  draw(); document.body.appendChild(o);
+}
+window.exemptPicker = exemptPicker;
+window.vSettingsP5 = () => vSettings().replace('<div class="set">', `<div class="set"><span>1次試験の免除科目</span><button class="btn ghost sm" id="exBtn" style="width:auto">${EX.size === 0 ? "なし" : S1.every(s => EX.has(s.id)) ? "1次は合格済み" : [...EX].map(k => S1.find(s => s.id === k).slot).join("・") + "（" + EX.size + "科目）"} ＞</button></div><div class="set">`);
 
 // ---- チュートリアル（体験型・シンが指し示す） ----
 const TUT = [
@@ -205,7 +224,8 @@ window.vHomeP2 = function () { return `<section class="win"><div class="row" sty
 const prevBind = window.bindExtra;
 window.bindExtra = function () {
   prevBind && prevBind();
-  document.querySelectorAll(".wnode[data-subj]").forEach(b => b.onclick = () => { window.P2.setSubj(b.dataset.subj); worldMode = false; window.rerender(); scrollTo(0, 0); });
+  const eb = $("#exBtn"); if (eb) eb.onclick = () => exemptPicker(null, true);
+  document.querySelectorAll(".wnode[data-subj]").forEach(b => b.onclick = () => { if (EX.has(b.dataset.subj)) { talk([["シン", `${S1.find(s => s.id === b.dataset.subj).n}は免除科目だよ。ここはもう達成済み！（設定で変えられるよ）`]]); return; } window.P2.setSubj(b.dataset.subj); worldMode = false; window.rerender(); scrollTo(0, 0); });
   const tw = $("#toWorld"); if (tw) tw.onclick = () => { worldMode = true; window.rerender(); };
   document.querySelectorAll("[data-story]").forEach(b => b.onclick = () => talk(STORY[b.dataset.story]));
   document.querySelectorAll("[data-boss]").forEach(b => b.onclick = () => window.bossSequence(b.dataset.boss));
@@ -218,12 +238,16 @@ window.bindExtra = function () {
 };
 window.rerender();
 // 初回は序章の物語（モックでは毎回）
-setTimeout(() => talk(STORY.prologue), 400);
+setTimeout(() => talk(STORY.prologue, () => exemptPicker()), 400);
 
 const css = document.createElement("style");
 css.textContent = `
 .world{position:relative;border:3px solid var(--line);border-radius:6px;overflow:hidden}
 .wnode{position:absolute;transform:translate(-50%,calc(-100% + 22px));background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink);padding:0}
+.exl{border-color:#eaf6ff!important;box-shadow:0 0 8px #eaf6ff88}.exl b{color:#eaf6ff!important}
+.expick{place-items:center;overflow:auto}.exbox2{position:relative;max-width:420px;margin:16px;font-size:14px}
+.exopt{display:block;width:100%;margin-top:8px;padding:9px;border-radius:6px;border:2px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:700;cursor:pointer}.exopt.on{border-color:#eaf6ff;background:#3a4a6a;box-shadow:0 0 8px #eaf6ff66}
+.exgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}.exwarn{margin-top:10px;font-size:12px;color:#ffd9a8;background:#3a2a1a;border-radius:6px;padding:8px}
 .whit{display:block;width:56px;height:56px}
 .bossgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.bossgrid button{background:var(--panel2);border:2px solid var(--line);border-radius:6px;color:var(--ink);padding:4px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:11px}
 .wic{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#2a3466;border:3px solid var(--line);font-size:20px;box-shadow:0 3px 0 #0c1024}

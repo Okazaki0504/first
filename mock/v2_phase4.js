@@ -25,20 +25,22 @@ const WORDS = [
     rel: { cols: ["クロスSWOT", "SWOT分析"], rows: [["何をするか", "4つを掛け合わせて戦略案を出す", "強み・弱み・機会・脅威を整理する"], ["順番", "SWOTのあと", "先に行う"]] } },
   { s: "sme", tp: "中小企業の定義", t: "小規模企業者", y: "しょうきぼきぎょうしゃ", got: true, m: "中小企業基本法で、従業員が製造業その他は20人以下、商業（卸売・小売）・サービス業は5人以下の事業者。",
     rel: { cols: ["業種", "中小企業者", "小規模企業者"], rows: [["製造業その他", "資本金3億円以下 または 300人以下", "20人以下"], ["卸売業", "1億円以下 または 100人以下", "5人以下"], ["小売業", "5千万円以下 または 50人以下", "5人以下"], ["サービス業", "5千万円以下 または 100人以下", "5人以下"]], head: true } }];
-const TOTAL = 1100, GOT = 486, SGOT = { fin: 71, eco: 52, mgt: 48, ops: 39, law: 33, it: 45, sme: 28 };
+const EX = window.P2.EX, TOTAL_ALL = 1100, GOT_ALL = 486, SGOT = { fin: 71, eco: 52, mgt: 48, ops: 39, law: 33, it: 45, sme: 28 };
 const NO = {}; { const seen = {}; WORDS.forEach((w, i) => { const k = Object.keys(SUBJ).indexOf(w.s); seen[w.s] = (seen[w.s] || 0) + 1; NO[i] = String(k * 100 + 12 + seen[w.s] * 7).padStart(4, "0"); }); }
+const TOTAL = () => TOTAL_ALL - 100 * EX.size, GOT = () => GOT_ALL - [...EX].reduce((a, k) => a + SGOT[k], 0);
 let wq = "", ws = "all", card = null, known = {};
 const relTable = rel => { const cols = rel.head ? rel.cols : ["", ...rel.cols];
   return `<table class="cmp"><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr>${rel.rows.map(row => `<tr>${row.map((c, i) => i ? `<td>${c}</td>` : `<th>${c}</th>`).join("")}</tr>`).join("")}</table>`; };
 function wordsView() {
-  const list = WORDS.filter(w => (ws === "all" || w.s === ws) && (!wq || (w.t + w.y + w.m).includes(wq)));
+  if (EX.has(ws)) ws = "all";
+  const list = WORDS.filter(w => !EX.has(w.s) && (ws === "all" || w.s === ws) && (!wq || (w.t + w.y + w.m).includes(wq)));
   const byTopic = {}; list.forEach(w => (byTopic[SUBJ[w.s] + "｜" + w.tp] = byTopic[SUBJ[w.s] + "｜" + w.tp] || []).push(w));
   return `
- <section class="win" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><span class="pix" style="font-size:15px">登録した用語</span><span class="pix" style="color:var(--gold);font-size:20px">${GOT} / ${TOTAL}</span></div>
-  <div class="bar mp" style="margin-top:4px"><i style="width:${GOT / TOTAL * 100}%"></i></div><div class="muted" style="margin-top:4px">バトルでその用語の問題を解くと登録されます。未登録（？？？）もタップすれば読めます。</div>
+ <section class="win" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><span class="pix" style="font-size:15px">登録した用語</span><span class="pix" style="color:var(--gold);font-size:20px">${GOT()} / ${TOTAL()}</span></div>
+  <div class="bar mp" style="margin-top:4px"><i style="width:${GOT() / TOTAL() * 100}%"></i></div><div class="muted" style="margin-top:4px">バトルでその用語の問題を解くと登録されます。未登録（？？？）もタップすれば読めます。</div>
   <button class="btn" id="cardStart" style="margin-top:8px">カードで覚える（登録済み・まだの用語から）</button></section>
  <input id="wq" class="search" type="search" placeholder="用語をさがす（例：DRAM）" value="${wq}">
- <div class="chips" style="margin:8px 0 10px"><button class="chip" data-ws="all" aria-pressed="${ws === "all"}">すべて</button></div><div class="zgrid">${Object.entries(SUBJ).map(([k, n]) => `<button class="zc" data-ws="${k}" aria-pressed="${ws === k}"><b>${n}</b><span class="pix">${SGOT[k]}<small>/100</small></span><div class="bar mp"><i style="width:${SGOT[k]}%"></i></div></button>`).join("")}</div>
+ <div class="chips" style="margin:8px 0 10px"><button class="chip" data-ws="all" aria-pressed="${ws === "all"}">すべて</button></div><div class="zgrid">${Object.entries(SUBJ).filter(([k]) => !EX.has(k)).map(([k, n]) => `<button class="zc" data-ws="${k}" aria-pressed="${ws === k}"><b>${n}</b><span class="pix">${SGOT[k]}<small>/100</small></span><div class="bar mp"><i style="width:${SGOT[k]}%"></i></div></button>`).join("")}</div>
  ${Object.entries(byTopic).map(([k, ws2]) => `<section class="win wgroup"><h2>${k.split("｜")[1]}<span class="muted">　${k.split("｜")[0]}</span></h2>${ws2.map(w => `<button class="wrow ${w.got ? "" : "unk"}" data-word="${WORDS.indexOf(w)}"><b><span class="no">No.${NO[WORDS.indexOf(w)]}</span>${w.got || wq ? w.t : "？？？"}</b><span>${w.got || wq ? w.m.slice(0, 34) + "…" : "まだ出会っていない用語（タップで読める）"}</span>${known[WORDS.indexOf(w)] ? `<i class="ok">覚えた</i>` : ""}</button>`).join("")}</section>`).join("") || `<div class="soon">見つかりませんでした</div>`}
  <p class="muted">モックは各科目の例だけ。本実装では科目→論点ごとに1,100語が並びます。</p>`;
 }
@@ -62,7 +64,7 @@ function cardView() {
 
 // ---- 実績バッジ（60個） ----
 // [カテゴリ, 名前, ランク(b/s/g), 条件, 現在値, 目標値, 飾り(金のみ)]  隠れバッジは h:true
-const P = { streak: 23, hours: 42, correct: 812, words: GOT };
+const P = { streak: 23, hours: 42, correct: 812, words: GOT_ALL };
 const BADGES = [
   ["継続", "はじめの一歩", "b", "3日連続で修行", P.streak, 3], ["継続", "一週間の旅", "b", "7日連続", P.streak, 7], ["継続", "二週間の旅", "s", "14日連続", P.streak, 14], ["継続", "ひと月の冒険", "s", "30日連続", P.streak, 30],
   ["継続", "不屈の冒険者", "g", "60日連続", P.streak, 60, "街に「不屈の像」"], ["継続", "百日の伝説", "g", "100日連続", P.streak, 100, "シンに「伝説のスカーフ」"], ["継続", "二百日の英雄", "g", "200日連続", P.streak, 200, "拠点の旗が金色に"],
@@ -89,10 +91,13 @@ const medal = (rk, got, hid, px = 3) => { const c = !got ? (hid ? "#3a4170" : "#
    ${hid && !got ? `<rect x="6" y="8" width="2" height="1" fill="#a7add0"/><rect x="7" y="9" width="1" height="2" fill="#a7add0"/><rect x="6" y="12" width="1" height="1" fill="#a7add0"/>` : `<rect x="6" y="8" width="2" height="4" fill="${got ? "#fff8" : "#5a6090"}"/><rect x="5" y="9" width="4" height="2" fill="${got ? "#fff8" : "#5a6090"}"/>`}</svg>`; };
 let bcat = "すべて";
 function badgesView() {
-  const got = BADGES.filter(b => b[4] >= b[5]), cats = ["すべて", ...new Set(BADGES.map(b => b[0]))];
-  const list = BADGES.filter(b => bcat === "すべて" || b[0] === bcat);
+  const n1 = [...EX].filter(k => SUBJ[k]).length;
+  const BL = BADGES.filter(b => !(b[0] === "科目の習熟" && [...EX].some(k => b[3].startsWith(SUBJ[k]))) && !(b[1] === "1次の覇者" && n1 === 7))
+    .map(b => b[1] === "1次の覇者" && n1 ? [b[0], b[1], b[2], `1次の残り${7 - n1}科目すべて習熟100%（免除をのぞく）`, b[4], 7 - n1, b[6]] : b[1] === "診断士の器" && n1 ? [b[0], b[1], b[2], `免除をのぞく全${11 - n1}科目を習熟100%`, b[4], 11 - n1, b[6]] : b);
+  const got = BL.filter(b => b[4] >= b[5]), cats = ["すべて", ...new Set(BL.map(b => b[0]))];
+  const list = BL.filter(b => bcat === "すべて" || b[0] === bcat);
   const cnt = rk => got.filter(b => b[2] === rk).length;
-  return `<section class="win"><h2>実績バッジ ${got.length} / ${BADGES.length}</h2>
+  return `<section class="win"><h2>実績バッジ ${got.length} / ${BL.length}</h2>${n1 ? `<div class="muted" style="margin:-4px 0 6px">免除科目の習熟バッジは一覧から外しています</div>` : ""}
   <div class="row" style="gap:14px;margin-bottom:8px">${["g", "s", "b"].map(rk => `<span class="row" style="gap:4px">${medal(rk, true, false, 1.4)}<b>${RN[rk]} ${cnt(rk)}</b></span>`).join("")}<span class="muted">GOLD 銅${GOLD_BY.b}・銀${GOLD_BY.s}・金${GOLD_BY.g}</span></div>
   <div class="chips" style="margin-bottom:8px">${cats.map(c => `<button class="chip" data-bcat="${c}" aria-pressed="${bcat === c}">${c}</button>`).join("")}</div>
   <div class="bgrid">${list.map(b => { const ok = b[4] >= b[5], hid = b[7] && !ok, rest = b[5] - b[4];
@@ -117,7 +122,7 @@ window.bindExtra = function () {
   const q = $("#wq"); if (q) q.oninput = () => { wq = q.value.trim(); window.rerender(); const n = $("#wq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
   document.querySelectorAll("[data-ws]").forEach(b => b.onclick = () => { ws = b.dataset.ws; window.rerender(); });
   document.querySelectorAll("[data-word]").forEach(b => b.onclick = () => wordSheet(+b.dataset.word));
-  const cs = $("#cardStart"); if (cs) cs.onclick = () => { card = { list: WORDS.map((w, i) => i).filter(i => WORDS[i].got && !known[i]), i: 0, flip: false }; if (card.list.length) cardView(); };
+  const cs = $("#cardStart"); if (cs) cs.onclick = () => { card = { list: WORDS.map((w, i) => i).filter(i => WORDS[i].got && !known[i] && !EX.has(WORDS[i].s)), i: 0, flip: false }; if (card.list.length) cardView(); };
   document.querySelectorAll("[data-bcat]").forEach(b => b.onclick = () => { bcat = b.dataset.bcat; window.rerender(); });
   const td = $("#toastDemo"); if (td) td.onclick = () => toast("s", "銀バッジ「ひと月の冒険」を手に入れた！");
 };

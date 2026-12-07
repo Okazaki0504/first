@@ -1,9 +1,10 @@
 // v2.0 フェーズ②（成長）のモック：習熟度・進捗マップ・装備と街の6段階・称号
 // mock/v2.html から読み込み、拠点と冒険の画面を差し替える
 {
-const TIER = ["木", "銅", "鉄", "鋼", "金", "伝説"];
-const TC = ["#8b5a2b", "#c47a3a", "#8f949e", "#b9c8dc", "#f2c14e", "#b48cff"]; // 段階ごとの金属色
-const TL = ["#a8743e", "#e09a5a", "#b7bcc6", "#e6eef8", "#ffe39a", "#e3d2ff"]; // ハイライト
+const TIER = ["木", "銅", "鉄", "鋼", "金", "伝説", "免除の証"];
+const EX = new Set(); // 免除科目
+const TC = ["#8b5a2b", "#c47a3a", "#8f949e", "#b9c8dc", "#f2c14e", "#b48cff", "#eaf6ff"]; // 段階ごとの金属色（最後は免除の証＝白銀）
+const TL = ["#a8743e", "#e09a5a", "#b7bcc6", "#e6eef8", "#ffe39a", "#e3d2ff", "#ffffff"]; // ハイライト
 // 1次7科目＝装備、2次4事例＝街の区画
 const S1 = [
   { id: "fin", n: "財務・会計", slot: "剣" }, { id: "eco", n: "経済学・経済政策", slot: "盾" },
@@ -19,14 +20,14 @@ const TOPICS = {
   eco: [["国民経済計算", 100], ["消費と乗数", 80], ["IS-LM", 60], ["労働とインフレ", 30], ["国際経済", 20], ["消費者理論", 10], ["市場構造", 0], ["余剰分析", 0]]};
 const TITLES = ["見習い受験生", "駆け出しの冒険者", "論点の探索者", "過去問の旅人", "数字の剣士", "理論の盾持ち", "市場の目利き", "工程の職人", "条文の守り手", "情報の魔導士", "白書の読み手", "1次の挑戦者", "1次の突破者", "事例の解読者", "与件文の狩人", "助言の達人", "80分の支配者", "2次の挑戦者", "合格の城の騎士", "中小企業診断士"];
 const tier = p => Math.min(5, Math.floor(p / 20));
-const avg = () => { const v = Object.values(M); return Math.round(v.reduce((a, b) => a + b, 0) / v.length); };
+const avg = () => { const v = Object.keys(M).filter(k => !EX.has(k)).map(k => M[k]); if (!v.length) return 0; return Math.round(v.reduce((a, b) => a + b, 0) / v.length); };
 const titleIdx = () => Math.min(19, Math.floor(avg() / 5));
 
 // ---- 主人公（24×32ドット）を装備の段階で描く ----
 function heroSvg(px) {
   const r = [];
   const R = (x, y, w, h, c) => r.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`);
-  const t = id => tier(M[id]);
+  const t = id => EX.has(id) ? 6 : tier(M[id]);
   const K = "#141a33", SKIN = "#f5d6b4";
   // マント（後ろ）：長さと縁取りが段階で変わる
   const ct = t("sme"); R(6, 11, 12, 9 + ct * 2, TC[ct]); if (ct >= 4) { R(6, 11 + 9 + ct * 2 - 1, 12, 1, TL[ct]); }
@@ -113,7 +114,7 @@ window.vHomeP2 = function () {
      <div class="muted">全科目の習熟 ${avg()}%　次の称号「${next}」まで あと${toNext}%</div>${pct(avg())}
      <div class="kv" style="margin-top:6px"><span>連続</span><b>23日</b><span>1次まで</span><b>244日</b></div></div></div></section>
  <section class="win"><h2>装備（1次の科目で進化）</h2>
-   ${S1.map(s => { const t = tier(M[s.id]); return `<div class="quest"><span class="box" style="background:${TC[t]};border-color:${TC[t]}"></span><span>${s.slot}<span class="muted">　${s.n}</span></span><span class="rw">${TIER[t]}の${s.slot}</span></div>`; }).join("")}
+   ${S1.map(s => { const ex = EX.has(s.id), t = ex ? 6 : tier(M[s.id]); return `<div class="quest"><span class="box ${ex ? "exbox" : ""}" style="background:${TC[t]};border-color:${TC[t]}"></span><span>${s.slot}<span class="muted">　${s.n}</span></span><span class="rw" ${ex ? 'style="color:#eaf6ff"' : ""}>${ex ? `免除の証の${s.slot}` : `${TIER[t]}の${s.slot}`}</span></div>`; }).join("")}
    <p class="muted" style="margin:6px 0 0">習熟度 0・20・40・60・80・100% で 木→銅→鉄→鋼→金→伝説 に進化</p></section>
  <section class="win"><h2>街（2次の事例で発展）</h2>${townSvg()}
    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px">${S2.map(s => `<div style="text-align:center;font-size:12px"><b class="pix" style="font-weight:400">${s.slot}</b><div class="muted">${s.n}</div><div class="pix" style="color:var(--gold);font-size:11px">${["テント", "小屋", "木の家", "石の館", "城館", "黄金の殿堂"][tier(M[s.id])]}</div></div>`).join("")}</div></section>
@@ -197,7 +198,7 @@ window.vAdvP2 = function () {
  <p class="muted">論点をタップすると、その論点の問題でバトル（本実装）。下から登って、いちばん上の城でボス戦。</p>`;
 };
 
-window.P2 = { M, S1, S2, mon: (c, px, kind) => monSvg(c, px, kind), hero: px => heroSvg(px), setSubj: id => { advSubj = id; } };
+window.P2 = { M, S1, S2, EX, avg: () => avg(), mon: (c, px, kind) => monSvg(c, px, kind), hero: px => heroSvg(px), setSubj: id => { advSubj = id; } };
 
 // 画面ごとの操作を追加
 const baseBind = window.bindExtra || (() => { });
@@ -210,6 +211,7 @@ window.bindExtra = function () {
 // 進捗マップ用のスタイル
 const css = document.createElement("style");
 css.textContent = `
+.exbox{box-shadow:0 0 6px #eaf6ff}
 .path{display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0 20px}
 .node{position:relative;width:64px;height:64px;border-radius:50%;border:0;background:none;cursor:pointer;display:grid;place-items:center}
 .node .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--p)*1%),#0c1024 0);box-shadow:0 4px 0 #0a0d1f}

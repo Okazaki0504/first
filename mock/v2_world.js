@@ -77,7 +77,7 @@ function tiles() {
 }
 
 // ---- 名所のドット絵（中心 cx、地面 by に置く） ----
-function landmark(id, cx, by, cleared, locked) {
+function landmark(id, cx, by, cleared, locked, exempt) {
   const r = []; const R = (x, y, w, h, c) => r.push(`<rect x="${cx + x}" y="${by + y}" width="${w}" height="${h}" fill="${c}"/>`);
   const K = "#141a33";
   const house = (x, roof) => { R(x - 1, -12, 14, 2, K); R(x, -14, 12, 4, roof); R(x + 2, -16, 8, 2, roof); R(x, -10, 12, 10, "#f3efe0"); R(x, -10, 12, 1, "#c4c7d8"); R(x + 4, -6, 4, 6, "#5a3b22"); R(x + 9, -8, 2, 2, "#5ec8f2"); };
@@ -116,7 +116,8 @@ function landmark(id, cx, by, cleared, locked) {
         for (let k = 0; k < 3; k++) R(x + 8, -hgt + 12 + k * 14, 6, 6, "#ff6b6b"); });
       R(-8, -20, 16, 20, "#1a0a12"); R(-8, -22, 16, 2, K); if (locked) R(-3, -14, 6, 5, "#f2c14e"); break;
   }
-  if (cleared) { R(14, -48, 1, 14, "#c4c7d8"); R(15, -48, 8, 5, "#f2c14e"); }
+  if (exempt) { R(14, -52, 1, 18, "#ffffff"); R(15, -52, 10, 6, "#eaf6ff"); R(17, -50, 6, 2, "#9fb8d8"); r.push(`<circle cx="${cx}" cy="${by - 20}" r="26" fill="#eaf6ff" opacity=".18"/>`); }
+  else if (cleared) { R(14, -48, 1, 14, "#c4c7d8"); R(15, -48, 8, 5, "#f2c14e"); }
   return r.join("");
 }
 
@@ -130,7 +131,7 @@ window.WORLD = {
   px: id => { const [x, y] = NODES[id]; return { x: x * T + T / 2, y: y * T + T }; },
   svg(state) { // state: {cleared:{id:true}, gateOpen, castleOpen}
     if (!cache) cache = tiles();
-    const L = Object.keys(NODES).map(id => { const p = this.px(id); return landmark(id, p.x, p.y, state.cleared[id], (id === "gate" && !state.gateOpen) || (id === "castle" && !state.castleOpen)); }).join("");
+    const L = Object.keys(NODES).map(id => { const p = this.px(id); return landmark(id, p.x, p.y, state.cleared[id], (id === "gate" && !state.gateOpen) || (id === "castle" && !state.castleOpen), state.exempt && state.exempt[id]); }).join("");
     const txt = (x, y, s) => `<text x="${x}" y="${y}" font-family="DotGothic16" font-size="14" fill="#fff8e0" style="paint-order:stroke;stroke:#0c1024;stroke-width:4px">${s}</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" shape-rendering="crispEdges" style="display:block" aria-label="ワールドマップ">${cache}${ship(300, 640)}${ship(40, 280)}${L}
       ${txt(10, 975, "第1章　1次の大陸")}${txt(10, 604, "第2章　2次の大陸")}${txt(10, 40, "終章　合格の城")}

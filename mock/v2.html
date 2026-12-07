@@ -193,7 +193,7 @@ function vSettings(){return `
   <div class="set"><span>週の目標</span><b>15時間</b></div><div class="set"><span>毎日の通知</span><b>20:30</b></div>
   <div class="set"><span>振動</span><b>オン</b></div><div class="set"><span>記録をすべて消す</span><b style="color:var(--hp)">›</b></div></section>
  <p class="muted">「はじめの物語をもう一度見る」は削除しました。</p>`}
-function render(){renderTabs();$("#view").innerHTML=battle?vBattle():tab==="settings"?vSettings():{home:window.vHomeP2||vHome,adv:window.vAdvP2||vAdv,book:window.vBookP4||vBook,log:window.vLogP4||vLog}[tab]();bind();if(window.bindExtra)window.bindExtra()}
+function render(){renderTabs();$("#view").innerHTML=battle?vBattle():tab==="settings"?(window.vSettingsP5||vSettings)():{home:window.vHomeP2||vHome,adv:window.vAdvP2||vAdv,book:window.vBookP4||vBook,log:window.vLogP4||vLog}[tab]();bind();if(window.bindExtra)window.bindExtra()}
 window.rerender=render;
 function bind(){
  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{const g=b.dataset.go;
