@@ -53,7 +53,9 @@ class TutorialBubble extends StatelessWidget {
       builder: (context, st, _) {
         if (st == null) return const SizedBox.shrink();
         final needsButton = st == TutStep.intro || st == TutStep.hint || st == TutStep.done;
-        final top = st == TutStep.tabAdventure || st == TutStep.tabHome || st == TutStep.answer || st == TutStep.hint;
+        // 光らせる場所が下のほうにある段階は、吹き出しを上に出す
+        final top = st == TutStep.tabAdventure || st == TutStep.tabHome || st == TutStep.pickSubject || st == TutStep.pickTopic;
+        // バトル中（ヒント・回答）は、魔物と問題が隠れないよう下の空いた場所に出す
         final box = Material(
           color: Colors.transparent,
           child: Container(
@@ -71,7 +73,7 @@ class TutorialBubble extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Text('シン', style: px(12, color: C.mp)),
-                  Text(_texts[st]!, style: const TextStyle(fontSize: 13.5, height: 1.5, color: C.ink, decoration: TextDecoration.none)),
+                  Text(st == TutStep.pickSubject && g.allExam1Exempt ? '光っている場所をタップ！ 2次の大陸の塔だよ。' : _texts[st]!, style: const TextStyle(fontSize: 13.5, height: 1.5, color: C.ink, decoration: TextDecoration.none)),
                   const SizedBox(height: 4),
                   Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                     TextButton(
@@ -141,14 +143,14 @@ class _TutGlowState extends State<TutGlow> with SingleTickerProviderStateMixin {
 
 /// step のときだけ子を光らせる
 class TutTarget extends StatelessWidget {
-  final TutStep step;
+  final TutStep? step; // null なら光らせない
   final Widget child;
   final bool circle;
   const TutTarget({super.key, required this.step, required this.child, this.circle = false});
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<TutStep?>(
         valueListenable: Tutorial.step,
-        builder: (_, st, c) => st == step ? TutGlow(circle: circle, child: c) : c!,
+        builder: (_, st, c) => st != null && st == step ? TutGlow(circle: circle, child: c) : c!,
         child: child,
       );
 }

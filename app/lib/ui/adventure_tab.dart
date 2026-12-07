@@ -46,7 +46,7 @@ class AdventureTabState extends State<AdventureTab> {
     if (subject != null) {
       return SubjectMap(g, subject!, onBack: showWorld);
     }
-    final days = g.target == 1 ? '2次まで${daysUntil(g.exam2, g.now)}日' : '1次まで${daysUntil(g.exam1, g.now)}日';
+    final days = g.target == 1 || g.allExam1Exempt ? '2次まで${daysUntil(g.exam2, g.now)}日' : '1次まで${daysUntil(g.exam1, g.now)}日';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       RpgWindow(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -92,14 +92,16 @@ class WorldMap extends StatelessWidget {
           child: GestureDetector(
             key: key,
             behavior: HitTestBehavior.opaque,
-            onTap: () {
-              Haptics.light();
-              onTap?.call();
-            },
+            onTap: onTap == null
+                ? null
+                : () {
+                    Haptics.light();
+                    onTap();
+                  },
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               SizedBox(height: hit * s, width: hit * s * 1.3),
               TutTarget(
-                step: id == tutSubject ? TutStep.pickSubject : TutStep.done,
+                step: id == tutSubject ? TutStep.pickSubject : null,
                 child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(
@@ -154,8 +156,9 @@ class WorldMap extends StatelessWidget {
                     onTap: () => onSubject(sub.id),
                   ),
               node('gate', '1次試験の門',
-                  g.bossCleared.contains('_gate') ? '突破済み ★' : g.gateOpen ? '挑戦できる' : '🔒 残り$remain体のボスで解放',
-                  hit: 46, onTap: () => _gate(context)),
+                  g.allExam1Exempt ? '1次合格済み・通過' : g.bossCleared.contains('_gate') ? '突破済み ★' : g.gateOpen ? '挑戦できる' : '🔒 残り$remain体のボスで解放',
+                  exempt: g.allExam1Exempt,
+                  hit: 46, onTap: g.allExam1Exempt ? null : () => _gate(context)),
               node('castle', '合格の城（ラスボス）',
                   g.bossCleared.contains('_castle') ? '制覇 ★' : g.castleOpen ? '挑戦できる' : '🔒 全ボスで解放',
                   hit: 80, onTap: () => _castle(context)),
@@ -177,10 +180,6 @@ class WorldMap extends StatelessWidget {
   }
 
   Future<void> _gate(BuildContext context) async {
-    if (g.allExam1Exempt) {
-      await showTalk(context, g, [('シン', '1次は合格済みだから、門はもうひらいているよ。2次の大陸へ進もう！')]);
-      return;
-    }
     if (!g.gateOpen) {
       await showTalk(context, g, [('シン', '1次の大陸のボスをぜんぶ倒すと、この門がひらくよ。ボスは科目の地図のいちばん上にいるんだ。')]);
       return;
@@ -250,7 +249,7 @@ class _WorldOverlay extends CustomPainter {
         r(gt, 9 - k * 3.0, -30 + k * 3.0, 3, 3, const Color(0xFFDFE3EC));
       }
       r(gt, -4, -16, 8, 7, C.gold);
-    } else if (g.bossCleared.contains('_gate')) {
+    } else if (g.gatePassed) {
       r(gt, -26, -44, 52, 2, C.gold);
       r(gt, 24, -58, 1, 14, const Color(0xFFC4C7D8));
       r(gt, 25, -58, 8, 5, C.gold);

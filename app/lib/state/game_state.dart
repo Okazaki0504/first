@@ -77,11 +77,9 @@ class GameState extends ChangeNotifier {
     // 実績は新しい60個で付け直す（v1.0 の実績はそのまま引き継げないため）
     badges = {};
     bestStreak = streak;
-    // v1.0 の利用者は、序章・チュートリアルを済ませた扱いにする（免除は新機能なので、起動時に一度だけたずねる）
-    if (onboarded) {
-      tutorialDone = true;
-      storySeen.addAll({'prologue', 'ch1'});
-    }
+    // v1.0 の利用者は、目標などの設定は済んでいるので序章（はじめの設定）は飛ばす。
+    // 画面は一新されたので、シンのあいさつ・免除の確認・チュートリアルは見てもらう
+    if (onboarded) storySeen.addAll({'prologue', 'v1'});
     saveVersion = 2;
     _migrated = true;
   }
@@ -165,6 +163,8 @@ class GameState extends ChangeNotifier {
   /// ボスを撃破済みか（免除科目は撃破済みとして数える）
   bool bossDone(String subject) => bossCleared.contains(subject) || isExempt(subject);
   bool get gateOpen => allExam1Exempt || exam1Ids.where(bank.has).every(bossDone);
+  /// 門を通過済みか（門のボスを倒した、または1次はすべて免除）
+  bool get gatePassed => bossCleared.contains('_gate') || allExam1Exempt;
   bool get castleOpen => gateOpen && exam2Ids.where(bank.has).every(bossDone);
 
   /// 間違えた問題（習熟したら消える。showMastered で習熟済みも含める）
@@ -583,7 +583,12 @@ class GameState extends ChangeNotifier {
 
   void completeOnboarding({required int target, required DateTime exam1, required int weeklyGoalHours}) {
     this.target = target;
-    this.exam1 = exam1;
+    // 2次のみの場合、たずねたのは2次試験日
+    if (target == 1) {
+      exam2 = exam1;
+    } else {
+      this.exam1 = exam1;
+    }
     this.weeklyGoalHours = weeklyGoalHours;
     onboarded = true;
     save();

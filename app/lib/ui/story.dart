@@ -374,7 +374,10 @@ class _ExemptPicker extends StatefulWidget {
 }
 
 class _ExemptPickerState extends State<_ExemptPicker> {
-  late final Set<String> sel = {...widget.g.exempt};
+  // 初回で「2次試験のみ」を選んだ人は、1次をすべて免除にした状態から始める
+  late final Set<String> sel = !widget.fromSettings && !widget.g.exemptAsked && widget.g.exempt.isEmpty && widget.g.target == 1
+      ? {...exam1Ids}
+      : {...widget.g.exempt};
   late final Set<String> before = {...widget.g.exempt};
 
   @override

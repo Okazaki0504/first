@@ -86,7 +86,7 @@ class _RootScreenState extends State<RootScreen> with WidgetsBindingObserver {
     final g = widget.g;
     if (!mounted) return;
     if (!g.exemptAsked) {
-      if (g.storySeen.contains('ch1') && !g.storySeen.contains('v2intro')) {
+      if (g.storySeen.contains('v1') && !g.storySeen.contains('v2intro')) {
         // v1.0 から引き継いだ人への、アップデートのあいさつ
         g.markStory('v2intro');
         await showTalk(context, g, const [
@@ -147,9 +147,21 @@ class _RootScreenState extends State<RootScreen> with WidgetsBindingObserver {
     setState(() => tab = i);
     if (first && advKey.currentState?.subject == null) WidgetsBinding.instance.addPostFrameCallback((_) => _advJump(false));
     if (i == 1) {
-      Tutorial.advance(TutStep.tabAdventure);
-      await playStoryOnce(context, g, 'ch1');
+      // チュートリアル中は、物語の会話と吹き出しが重ならないよう、会話のあいだ案内を隠す
+      final tut = Tutorial.step.value == TutStep.tabAdventure;
+      if (tut) {
+        Tutorial.step.value = null;
+        advKey.currentState?.showWorld();
+        WidgetsBinding.instance.addPostFrameCallback((_) => _advJump(false));
+      }
+      // 1次がすべて免除なら、1次の大陸の説明は飛ばして2次の大陸の話から
+      if (g.allExam1Exempt) {
+        g.markStory('ch1');
+      } else {
+        await playStoryOnce(context, g, 'ch1');
+      }
       if (mounted && g.gateOpen && g.storySeen.contains('ch1')) await playStoryOnce(context, g, 'ch2');
+      if (tut) Tutorial.step.value = TutStep.pickSubject;
     }
     if (i == 0) Tutorial.advance(TutStep.tabHome);
   }
@@ -203,7 +215,7 @@ class _RootScreenState extends State<RootScreen> with WidgetsBindingObserver {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: TutTarget(
-                      step: i == 1 ? TutStep.tabAdventure : i == 0 ? TutStep.tabHome : TutStep.done,
+                      step: i == 1 ? TutStep.tabAdventure : i == 0 ? TutStep.tabHome : null,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2),
                         child: Column(mainAxisSize: MainAxisSize.min, children: [

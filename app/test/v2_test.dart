@@ -62,7 +62,7 @@ void main() {
     expect(g2.mastered(q2), isFalse);
     expect(g2.mDays[q2]!.length, 1);
     expect(g2.lv, 5);
-    expect(g2.tutorialDone, isTrue);
+    expect(g2.tutorialDone, isFalse); // 画面が一新されたので v1.0 の利用者にもチュートリアルを出す
     expect(g2.badges.contains('s7'), isFalse); // 新しい実績で付け直し
     expect(g2.badges.contains('st3'), isTrue); // 連続4日 → はじめの一歩
   });

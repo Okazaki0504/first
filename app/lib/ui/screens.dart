@@ -11,6 +11,7 @@ import 'pixel.dart';
 import 'story.dart';
 import 'words_tab.dart';
 import 'theme.dart';
+import 'tutorial.dart';
 import 'widgets.dart';
 
 const _gap = SizedBox(height: 16);
@@ -400,6 +401,17 @@ class SettingsScreen extends StatelessWidget {
       ),
       _gap,
       RpgWindow(
+        title: '遊び方',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _row('チュートリアルをもう一度', 'はじめる', () {
+            Navigator.of(context).popUntil((r) => r.isFirst);
+            Tutorial.start(g);
+          }),
+          const Note('シンの案内で、冒険から最初のバトルまでをもう一度体験できます。'),
+        ]),
+      ),
+      _gap,
+      RpgWindow(
         title: 'お知らせ（通知）',
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
@@ -533,7 +545,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         }),
       ]);
     } else if (step == stories.length) {
-      body = _choices('どの試験に挑む？', ['1次試験から', '2次試験のみ', '1次・2次ストレート'], (i) => target = i);
+      body = _choices('どの試験に挑む？', ['1次試験から', '2次試験のみ', '1次・2次ストレート'], (i) {
+        target = i;
+        exam = i == 1 ? widget.g.exam2 : widget.g.exam1; // 2次のみなら2次試験日をたずねる
+      });
     } else if (step == stories.length + 1) {
       body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(target == 1 ? '2次試験日（仮）はいつ？' : '1次試験日（仮）はいつ？', style: px(15, color: C.gold)),

@@ -290,7 +290,7 @@ class Hud extends StatelessWidget {
         Wrap(spacing: 8, runSpacing: 8, children: [
           Chip2('連続', '${g.streak} 日'),
           Chip2('GOLD', '${g.totalGold}'),
-          if (g.target != 1) Chip2('1次まで', '${daysUntil(g.exam1, g.now)} 日') else Chip2('2次まで', '${daysUntil(g.exam2, g.now)} 日'),
+          if (g.target != 1 && !g.allExam1Exempt) Chip2('1次まで', '${daysUntil(g.exam1, g.now)} 日') else Chip2('2次まで', '${daysUntil(g.exam2, g.now)} 日'),
         ]),
       ]),
     );

@@ -49,21 +49,44 @@ class BattleSession {
     return topic == null ? base : base.where((q) => q.topic == topic).toList();
   }
 
+  // 通常バトルの出題順（山札）。まだ習熟していない問題を先に、それぞれランダムな順で出す
+  final List<String> _deck = [];
+  String? _lastId;
+
+  void _refill() {
+    final ids = _pool.map((q) => q.id).toList()..shuffle(rnd);
+    final todo = ids.where((id) => !g.mastered(id)).toList(), done = ids.where((id) => g.mastered(id)).toList();
+    final add = [...todo, ...done].where((id) => !_deck.contains(id)).toList();
+    _deck.insertAll(0, add); // 間違えて後ろに回した問題より前に入れる
+  }
+
+  /// 答えた結果を出題順に反映する。間違えた問題は山札のいちばん後ろへ回す（連続では出さない）
+  void result(String id, bool correct) {
+    if (correct) return;
+    _deck.remove(id);
+    if (mode == BattleMode.normal) _deck.add(id);
+  }
+
   /// 次の問題（4択は選択肢をシャッフル）。出せる問題がなければ null
   Question? next() {
     Question? q;
     if (mode == BattleMode.normal) {
       final pool = _pool;
       if (pool.isEmpty) return null;
-      // 7割はまだ習熟していない問題から出す
-      final unsolved = pool.where((q) => !g.mastered(q.id)).toList();
-      final src = unsolved.isNotEmpty && rnd.nextDouble() < 0.7 ? unsolved : pool;
-      q = src[rnd.nextInt(src.length)];
+      // 山札が空、または直前と同じ問題しか残っていなければ補充する
+      if (_deck.every((id) => id == _lastId)) _refill();
+      var i = _deck.indexWhere((id) => id != _lastId);
+      if (i < 0) i = 0; // 問題が1問しかない論点
+      q = g.bank.byId[_deck.removeAt(i)];
+      if (q == null) return next();
     } else {
       if (_queue.isEmpty) return null;
+      // 直前と同じ問題が先頭なら、ほかの問題と入れ替える
+      if (_queue.length > 1 && _queue.first == _lastId) _queue.add(_queue.removeAt(0));
       q = g.bank.byId[_queue.removeAt(0)];
       if (q == null) return next();
     }
+    _lastId = q.id;
     asked++;
     return q.shuffled(rnd);
   }
@@ -135,6 +158,11 @@ class _BattleViewState extends State<BattleView> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    // チュートリアルのバトル中に戻ったときは、「拠点へもどる」案内に進める（吹き出しが残らないように）
+    if (Tutorial.step.value == TutStep.hint || Tutorial.step.value == TutStep.answer) {
+      final st = Tutorial.step;
+      WidgetsBinding.instance.addPostFrameCallback((_) => st.value = TutStep.tabHome);
+    }
     // バトルを閉じたら、学習時間を記録する
     if (widget.standalone) {
       final r = widget.g.flushBattleStudy();
@@ -183,6 +211,7 @@ class _BattleViewState extends State<BattleView> with TickerProviderStateMixin {
     Tutorial.advance(TutStep.answer);
     g.battleTick(q!.subject);
     final r = g.answer(q!, ok, fromTower: widget.mode == BattleMode.tower, hint: hintUsed);
+    session.result(q!.id, ok);
     setState(() {
       picked = i;
       hintOpen = false;
