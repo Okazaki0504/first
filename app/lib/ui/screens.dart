@@ -462,7 +462,7 @@ class _LogTabState extends State<LogTab> {
           crossAxisSpacing: 8,
           childAspectRatio: 0.82,
           children: [
-            for (final b in badgeDefs)
+            for (final b in g.visibleBadges)
               Opacity(
                 opacity: g.badges.contains(b.key) ? 1 : 0.5,
                 child: Container(
@@ -477,7 +477,7 @@ class _LogTabState extends State<LogTab> {
                     Text(g.badges.contains(b.key) ? b.name : '？？？',
                         textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 2),
-                    Text(b.desc, textAlign: TextAlign.center, style: const TextStyle(fontSize: 9, color: C.muted)),
+                    Text(b.cond, textAlign: TextAlign.center, style: const TextStyle(fontSize: 9, color: C.muted)),
                   ]),
                 ),
               ),

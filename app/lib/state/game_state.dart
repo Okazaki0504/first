@@ -3,9 +3,12 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../logic/badges.dart';
 import '../logic/game_rules.dart';
+import '../logic/mastery.dart';
 import '../models/question.dart';
 import '../models/subjects.dart';
+import '../models/words.dart';
 
 /// 行動の結果（トースト表示やレベルアップ演出に使う）
 class Reward {
@@ -24,43 +27,58 @@ class QuestView {
   const QuestView(this.key, this.label, this.reward, this.done, {this.daily = false});
 }
 
-class BadgeDef {
-  final String key, name, desc;
-  const BadgeDef(this.key, this.name, this.desc);
-}
-
-const badgeDefs = [
-  BadgeDef('s7', '一週間の旅人', '7日連続で修行'),
-  BadgeDef('s30', '不屈の冒険者', '30日連続で修行'),
-  BadgeDef('early', '早朝の修行者', '朝6時前に修行を記録'),
-  BadgeDef('q100', '百問斬り', '一問一答で100問正解'),
-  BadgeDef('boss1', 'はじめての覇者', 'いずれかの科目のボスを撃破'),
-  BadgeDef('tower', '塔の踏破者', '復習の塔から50問卒業'),
-  BadgeDef('km5', '過去問の番人', '過去問を5年分記録'),
-  BadgeDef('all1', '七つの迷宮', '1次7科目のボスをすべて撃破'),
-];
-
+String dayKeyOf(DateTime t) => _dayKey(t);
 String _dayKey(DateTime t) => '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
 
 class GameState extends ChangeNotifier {
   static const _prefsKey = 'save_v1';
   final SharedPreferences? _prefs;
   final QuestionBank bank;
+  final WordBank words;
   DateTime Function() clock;
 
-  GameState(this._prefs, this.bank, {DateTime Function()? clock}) : clock = clock ?? DateTime.now {
+  GameState(this._prefs, this.bank, {DateTime Function()? clock, WordBank? words, Map<String, dynamic>? initial})
+      : clock = clock ?? DateTime.now,
+        words = words ?? WordBank(const []) {
     final raw = _prefs?.getString(_prefsKey);
-    if (raw != null) {
+    if (initial != null) {
+      _fromJson(initial);
+    } else if (raw != null) {
       try {
         _fromJson(jsonDecode(raw));
       } catch (_) {/* 壊れたデータは初期状態で開始 */}
     }
+    _migrate();
     _rollover();
     streak = normalizeStreak(streak, lastActive, this.clock());
     // 前回の終了時点で条件を満たしていたクエストを反映する（報酬は起動時に付与）
     final r = Reward();
     _checkQuests(r);
-    if (!r.isEmpty) save();
+    _checkBadges(r);
+    if (!r.isEmpty || _migrated) save();
+  }
+
+  // ---- v1.0 からの引き継ぎ ----
+  int saveVersion = 2;
+  bool _migrated = false;
+  void _migrate() {
+    if (saveVersion >= 2) return;
+    // 過去の正解から習熟の記録を作る（v1.0 は日付がないため「2回以上正解＝習熟」とみなす）
+    stats.forEach((id, st) {
+      final d = migrateV1(st);
+      if (d.isNotEmpty) mDays[id] = d;
+    });
+    // 実績は新しい60個で付け直す（v1.0 の実績はそのまま引き継げないため）
+    badges = {};
+    bestStreak = streak;
+    // v1.0 の利用者は、序章・免除の確認・チュートリアルを済ませた扱いにする（免除は設定から選べる）
+    if (onboarded) {
+      exemptAsked = true;
+      tutorialDone = true;
+      storySeen.addAll({'prologue', 'ch1'});
+    }
+    saveVersion = 2;
+    _migrated = true;
   }
 
   // ---- 設定 ----
@@ -84,6 +102,19 @@ class GameState extends ChangeNotifier {
   Set<String> bossCleared = {};
   Set<String> badges = {};
 
+  // ---- v2.0 ----
+  Set<String> exempt = {}; // 1次の免除科目
+  bool exemptAsked = false;
+  bool tutorialDone = false;
+  Map<String, List<String>> mDays = {}; // 問題ID -> ヒントなしで正解した日（最大2日）
+  Set<String> seenWords = {}; // 単語帳に登録した用語
+  Set<String> knownWords = {}; // カードで「覚えた」用語
+  Set<String> storySeen = {}; // 見た物語・会話
+  Set<String> redone = {}; // 間違えたあとに解き直した問題
+  int bestStreak = 0, crits = 0, bestCombo = 0, noHintToday = 0, bestNoHintDay = 0;
+  int mornings = 0, midnight = 0, newYear = 0, dawn = 0, returned = 0;
+  bool perfectBoss = false;
+
   // ---- 今日の進み具合（日付が変わるとリセット） ----
   String todayKey = '';
   int todayCorrect = 0, todayTf = 0, todayWeak = 0, todayPomodoro = 0, todayPastMarks = 0;
@@ -101,6 +132,86 @@ class GameState extends ChangeNotifier {
     return [
       for (var i = 0; i < 7; i++) (studyLog[_dayKey(monday.add(Duration(days: i)))] ?? {}).values.fold(0, (a, b) => a + b)
     ];
+  }
+
+  // ---- 習熟度・免除 ----
+  bool isExempt(String subject) => exempt.contains(subject);
+  bool get allExam1Exempt => exam1Ids.every(exempt.contains);
+  bool mastered(String qid) => isMastered(mDays[qid]);
+  int masteredIn(String subject) => bank.of(subject).where((q) => mastered(q.id)).length;
+  int pctOf(String subject) => percentOf(masteredIn(subject), bank.of(subject).length);
+  int topicPct(String subject, String topic) {
+    final qs = bank.of(subject).where((q) => q.topic == topic).toList();
+    return percentOf(qs.where((q) => mastered(q.id)).length, qs.length);
+  }
+
+  /// 免除をのぞく科目（問題がある科目のみ）
+  List<Subject> get activeSubjects => subjects.where((s) => bank.has(s.id) && !isExempt(s.id)).toList();
+
+  /// 全科目の習熟度（免除科目は計算から外す）
+  int get avgPct => averagePct(activeSubjects.map((s) => pctOf(s.id)));
+  int get titleIndex => titleIndexFor(avgPct);
+  String get title => titles20[titleIndex];
+  int get shinStage => shinStageFor(avgPct);
+
+  /// 装備・街の段階（免除なら免除の証）
+  int tierFor(String subject) => isExempt(subject) ? exemptTier : tierOf(pctOf(subject));
+
+  /// ボスを撃破済みか（免除科目は撃破済みとして数える）
+  bool bossDone(String subject) => bossCleared.contains(subject) || isExempt(subject);
+  bool get gateOpen => allExam1Exempt || exam1Ids.where(bank.has).every(bossDone);
+  bool get castleOpen => gateOpen && exam2Ids.where(bank.has).every(bossDone);
+
+  /// 間違えた問題（習熟したら消える。showMastered で習熟済みも含める）
+  List<Question> wrongQuestions({bool showMastered = false}) {
+    final list = [
+      for (final e in stats.entries)
+        if (e.value[0] - e.value[1] > 0)
+          if (bank.byId[e.key] case final q?)
+            if (!isExempt(q.subject) && (showMastered || !mastered(q.id))) q
+    ];
+    list.sort((a, b) => wrongCount(b.id).compareTo(wrongCount(a.id)));
+    return list;
+  }
+
+  int wrongCount(String qid) => (stats[qid]?[0] ?? 0) - (stats[qid]?[1] ?? 0);
+
+  // ---- 単語帳 ----
+  List<Word> get activeWords => words.all.where((w) => !isExempt(w.subject)).toList();
+  int get seenActiveWords => activeWords.where((w) => seenWords.contains(w.id)).length;
+
+  /// 免除科目を変更する（解答の記録は消さないので、やめた科目は本当の成績で計算し直される）
+  void setExempt(Set<String> ids) {
+    exempt = ids.where(exam1Ids.contains).toSet();
+    exemptAsked = true;
+    final r = Reward();
+    _checkBadges(r);
+    save();
+    notifyListeners();
+  }
+
+  void markStory(String key) {
+    if (storySeen.add(key)) {
+      save();
+      notifyListeners();
+    }
+  }
+
+  void finishTutorial() {
+    tutorialDone = true;
+    save();
+    notifyListeners();
+  }
+
+  /// カードで「覚えた／まだ」
+  Reward cardAnswer(String wordId, bool known) {
+    final r = Reward();
+    if (known) {
+      knownWords.add(wordId);
+    } else {
+      knownWords.remove(wordId);
+    }
+    return _finish(r);
   }
 
   int uniqueCorrectIn(String subject) =>
@@ -175,20 +286,31 @@ class GameState extends ChangeNotifier {
     if (todayKey == k) return;
     todayKey = k;
     todayCorrect = todayTf = todayWeak = todayPomodoro = todayPastMarks = 0;
+    noHintToday = 0;
     questsDone = {};
     chestOpened = false;
   }
 
   void _markActive(Reward r) {
     final n = now;
+    final firstToday = lastActive == null || dateOnly(lastActive!) != dateOnly(n);
+    if (lastActive != null && dateOnly(n).difference(dateOnly(lastActive!)).inDays >= 8) returned = 1;
     streak = bumpStreak(streak, lastActive, n);
+    if (streak > bestStreak) bestStreak = streak;
     lastActive = n;
+    if (firstToday) {
+      if (n.hour >= 5 && n.hour < 7) mornings++;
+      if (n.hour < 4) midnight = 1;
+      if (n.hour == 4) dawn = 1;
+      if (n.month == 1 && n.day == 1) newYear = 1;
+    }
   }
 
   void _gainExp(int n, Reward r) {
+    if (lv >= maxLevel) return;
     final (l, e, ups) = addExp(lv, exp, n);
-    lv = l;
-    exp = e;
+    lv = l >= maxLevel ? maxLevel : l;
+    exp = l >= maxLevel ? 0 : e;
     r.levelUps += ups;
   }
 
@@ -220,23 +342,72 @@ class GameState extends ChangeNotifier {
         DailyKind.trueFalse => todayTf >= 10,
       };
 
-  void _checkBadges(Reward r) {
-    void give(String k, bool cond) {
-      if (cond && badges.add(k)) r.add('実績「${badgeDefs.firstWhere((b) => b.key == k).name}」を手に入れた！');
+  /// 実績の判定に使う指標
+  Map<String, int> get metrics {
+    final mins = studyLog.values.fold<int>(0, (a, d) => a + d.values.fold(0, (x, y) => x + y));
+    final ex2 = exam2Ids.where((id) => bossCleared.contains(id)).length;
+    final m = <String, int>{
+      'bestStreak': bestStreak,
+      'hours': mins ~/ 60,
+      'correct': totalCorrect,
+      'done1': exam1Ids.where((id) => !isExempt(id) && bank.has(id)).every((id) => pctOf(id) >= 100) &&
+              exam1Ids.any((id) => !isExempt(id) && bank.has(id))
+          ? 1
+          : 0,
+      'doneAll': activeSubjects.isNotEmpty && activeSubjects.every((s) => pctOf(s.id) >= 100) ? 1 : 0,
+      'bosses': bossCleared.where((id) => !id.startsWith('_')).length,
+      'perfectBoss': perfectBoss ? 1 : 0,
+      'towerBosses': ex2,
+      'gate': bossCleared.contains('_gate') ? 1 : 0,
+      'castle': bossCleared.contains('_castle') ? 1 : 0,
+      'words': seenActiveWords,
+      'wordsAll': activeWords.isNotEmpty && seenActiveWords >= activeWords.length ? 1 : 0,
+      'known': knownWords.length,
+      'mornings': mornings,
+      'weekend': _hasWeekend ? 1 : 0,
+      'crits': crits,
+      'bestCombo': bestCombo,
+      'bestNoHintDay': bestNoHintDay,
+      'redo': redone.length,
+      'redoMastered': redone.where(mastered).length,
+      'shin': shinStage,
+      'midnight': midnight,
+      'newYear': newYear,
+      'dawn': dawn,
+      'returned': returned,
+    };
+    for (final s in subjects) {
+      m['pct_${s.id}'] = pctOf(s.id);
     }
+    return m;
+  }
 
-    give('s7', streak >= 7);
-    give('s30', streak >= 30);
-    give('q100', totalCorrect >= 100);
-    give('boss1', bossCleared.isNotEmpty);
-    give('tower', towerGraduated >= 50);
-    final years = <String, Set<String>>{};
-    pastMarks.forEach((k, v) {
-      final p = k.split('|');
-      years.putIfAbsent(p[0], () => {}).add(p[1]);
-    });
-    give('km5', years.values.any((y) => y.length >= 5));
-    give('all1', subjects.where((s) => s.exam == 1).every((s) => bossCleared.contains(s.id)));
+  bool get _hasWeekend {
+    for (final k in studyLog.keys) {
+      final d = DateTime.tryParse(k);
+      if (d != null && d.weekday == DateTime.saturday && studyLog.containsKey(_dayKey(d.add(const Duration(days: 1))))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// 一覧に出す実績（免除科目の習熟バッジは外す。1次をすべて免除なら「1次の覇者」も外す）
+  List<Badge> get visibleBadges => allBadges
+      .where((b) => !(b.subject != null && isExempt(b.subject!)) && !(b.key == 'all1' && allExam1Exempt))
+      .toList();
+
+  void _checkBadges(Reward r) {
+    final m = metrics;
+    for (final b in visibleBadges) {
+      if (badges.contains(b.key)) continue;
+      final v = m[b.metric] ?? 0;
+      final ok = b.key == 'x_777' ? v == 777 : v >= b.target;
+      if (!ok) continue;
+      badges.add(b.key);
+      totalGold += rankGold[b.rank]!;
+      r.add('${rankNames[b.rank]}バッジ「${b.name}」を手に入れた！ GOLD+${rankGold[b.rank]}');
+    }
   }
 
   Reward _finish(Reward r) {
@@ -248,20 +419,34 @@ class GameState extends ChangeNotifier {
   }
 
   /// 一問一答に回答したとき
-  Reward answer(Question q, bool correct, {bool fromTower = false}) {
+  Reward answer(Question q, bool correct, {bool fromTower = false, bool hint = false}) {
     _rollover();
     final r = Reward();
     final st = stats.putIfAbsent(q.id, () => [0, 0]);
+    if (st[0] - st[1] > 0) redone.add(q.id); // 前に間違えた問題を解き直した
     st[0]++;
+    // 単語帳への登録
+    for (final w in words.byQuestion[q.id] ?? const <Word>[]) {
+      if (!isExempt(w.subject) && seenWords.add(w.id)) r.add('用語「${w.term}」を単語帳に登録！');
+    }
     final idx = review.indexWhere((x) => x.qid == q.id);
     if (correct) {
       st[1]++;
       totalCorrect++;
       todayCorrect++;
       winStreak++;
+      if (winStreak > bestCombo) bestCombo = winStreak;
+      if (!hint) {
+        final before = mastered(q.id);
+        mDays[q.id] = addMasteryDay(mDays[q.id] ?? const [], _dayKey(now));
+        if (!before && mastered(q.id)) r.add('この問題を習熟した！');
+        noHintToday++;
+        if (noHintToday > bestNoHintDay) bestNoHintDay = noHintToday;
+        if (winStreak >= 3) crits++;
+      }
       if (q.isTrueFalse) todayTf++;
       if (q.subject == weakSubject) todayWeak++;
-      _gainExp(15, r);
+      _gainExp(hint ? 10 : 15, r);
       if (idx >= 0 && (fromTower || isDue(review[idx], now))) {
         final next = onReviewCorrect(review[idx], now);
         if (next == null) {
@@ -292,13 +477,16 @@ class GameState extends ChangeNotifier {
     return _finish(r);
   }
 
+  /// subject は科目ID、または '_gate'（1次試験の門）・'_castle'（合格の城）
   Reward bossFinished(String subject, int correct) {
     final r = Reward();
     if (bossWon(correct)) {
       bossCleared.add(subject);
+      if (correct >= bossQuestions) perfectBoss = true;
       totalGold += 300;
       _gainExp(100, r);
-      r.add('ボス撃破！「${subjectById(subject).short}」クリア GOLD+300');
+      final name = subject == '_gate' ? '1次試験の門' : subject == '_castle' ? '合格の城' : subjectById(subject).short;
+      r.add('ボス撃破！「$name」クリア GOLD+300');
     } else {
       r.add('正解$correct/10…あと${bossWinCorrect - correct}問で撃破だった');
     }
@@ -313,7 +501,6 @@ class GameState extends ChangeNotifier {
     final day = studyLog.putIfAbsent(_dayKey(now), () => {});
     day[subject] = (day[subject] ?? 0) + minutes;
     if (pomodoro) todayPomodoro++;
-    if (now.hour < 6 && badges.add('early')) r.add('実績「早朝の修行者」を手に入れた！');
     _gainExp(minutes * 2, r);
     r.add('$minutes分の修行を記録 EXP+${minutes * 2}');
     _markActive(r);
@@ -448,6 +635,16 @@ class GameState extends ChangeNotifier {
         'tK': todayPastMarks,
         'qd': questsDone.toList(),
         'chest': chestOpened,
+        'ver': saveVersion,
+        'ex': exempt.toList(),
+        'exA': exemptAsked,
+        'tut': tutorialDone,
+        'md': mDays,
+        'sw': seenWords.toList(),
+        'kw': knownWords.toList(),
+        'ss': storySeen.toList(),
+        'rd': redone.toList(),
+        'm': [bestStreak, crits, bestCombo, noHintToday, bestNoHintDay, mornings, midnight, newYear, dawn, returned, perfectBoss ? 1 : 0],
       };
 
   void _fromJson(Map<String, dynamic> j) {
@@ -484,8 +681,38 @@ class GameState extends ChangeNotifier {
     questsDone = Set<String>.from(j['qd'] ?? []);
     chestOpened = j['chest'] ?? false;
     winStreak = 0;
+    // 'ver' がない保存データは v1.0（新規の初期状態は v2）
+    saveVersion = j.isEmpty ? 2 : (j['ver'] ?? 1);
+    exempt = Set<String>.from(j['ex'] ?? []);
+    exemptAsked = j['exA'] ?? false;
+    tutorialDone = j['tut'] ?? false;
+    mDays = {for (final e in ((j['md'] ?? {}) as Map).entries) e.key as String: List<String>.from(e.value as List)};
+    seenWords = Set<String>.from(j['sw'] ?? []);
+    knownWords = Set<String>.from(j['kw'] ?? []);
+    storySeen = Set<String>.from(j['ss'] ?? []);
+    redone = Set<String>.from(j['rd'] ?? []);
+    final m = List<int>.from(j['m'] ?? List.filled(11, 0));
+    while (m.length < 11) {
+      m.add(0);
+    }
+    bestStreak = m[0];
+    crits = m[1];
+    bestCombo = m[2];
+    noHintToday = m[3];
+    bestNoHintDay = m[4];
+    mornings = m[5];
+    midnight = m[6];
+    newYear = m[7];
+    dawn = m[8];
+    returned = m[9];
+    perfectBoss = m[10] == 1;
   }
 
   @visibleForTesting
-  static GameState inMemory(QuestionBank bank, {DateTime Function()? clock}) => GameState(null, bank, clock: clock);
+  static GameState fromSaveForTest(QuestionBank bank, Map<String, dynamic> save, {DateTime Function()? clock}) =>
+      GameState(null, bank, clock: clock, initial: save);
+
+  @visibleForTesting
+  static GameState inMemory(QuestionBank bank, {DateTime Function()? clock, WordBank? words}) =>
+      GameState(null, bank, clock: clock, words: words);
 }

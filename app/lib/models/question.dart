@@ -15,6 +15,7 @@ class Question {
   final List<String> choices;
   final int answer;
   final String explanation;
+  final String hint; // ヒント（論点のキーワード。空なら未作成）
 
   const Question({
     required this.id,
@@ -26,6 +27,7 @@ class Question {
     required this.choices,
     required this.answer,
     required this.explanation,
+    this.hint = '',
   });
 
   factory Question.fromJson(Map<String, dynamic> j) => Question(
@@ -38,6 +40,7 @@ class Question {
         choices: List<String>.from(j['choices']),
         answer: j['answer'],
         explanation: j['explanation'],
+        hint: j['hint'] ?? '',
       );
 
   /// 4択は選択肢の順番をシャッフルした問題を返す（○×はそのまま）
@@ -54,6 +57,7 @@ class Question {
       choices: [for (final i in order) choices[i]],
       answer: order.indexOf(answer),
       explanation: explanation,
+      hint: hint,
     );
   }
 }
@@ -66,6 +70,15 @@ class QuestionBank {
   List<Question> of(String subject) => bySubject[subject] ?? const [];
   bool has(String subject) => of(subject).isNotEmpty;
   int get total => byId.length;
+
+  /// 科目内の論点（出てくる順）
+  List<String> topicsOf(String subject) {
+    final seen = <String>[];
+    for (final q in of(subject)) {
+      if (!seen.contains(q.topic)) seen.add(q.topic);
+    }
+    return seen;
+  }
 
   /// assets/questions/<科目>.json をすべて読み込む（ないファイルは空）
   static Future<QuestionBank> load(AssetBundle bundle) async {

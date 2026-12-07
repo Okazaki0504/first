@@ -69,7 +69,7 @@ void main() {
     g.bossFinished('fin', 8);
     expect(g.bossCleared, contains('fin'));
     expect(g.badges, contains('boss1'));
-    expect(g.totalGold, 300);
+    expect(g.totalGold, 350); // ボス撃破300＋銅バッジ「はじめての勝利」50
     final g2 = GameState.inMemory(bank);
     // toJson -> 新しいインスタンスへ復元できるか（キーの往復）
     final json = jsonDecode(jsonEncode(g.toJson())) as Map<String, dynamic>;
