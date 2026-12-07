@@ -6,12 +6,17 @@ SUBJ = {"eco": "経済学・経済政策", "fin": "財務・会計", "mgt": "企
         "it": "経営情報システム", "sme": "中小企業経営・政策", "c1": "事例I", "c2": "事例II", "c3": "事例III", "c4": "事例IV"}
 sid = sys.argv[1]
 Q = importlib.import_module(f"{sid}_questions").Q
+try:
+    H = importlib.import_module(f"{sid}_hints").H  # ヒント（v2.0）
+except ModuleNotFoundError:
+    H = []
 items = []
 for i, (topic, diff, q, c, a, e) in enumerate(Q, 1):
     tf = c == "tf"
     items.append({"id": f"{sid}-{i:03d}", "subject": sid, "topic": topic, "level": diff,
                   "type": "tf" if tf else "mc4", "question": q,
-                  "choices": ["○", "×"] if tf else c, "answer": a, "explanation": e})
+                  "choices": ["○", "×"] if tf else c, "answer": a, "explanation": e,
+                  **({"hint": H[i - 1]} if i <= len(H) else {})})
 (ROOT / "app/assets/questions" / f"{sid}.json").write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
 
 h = lambda s: html.escape(str(s))

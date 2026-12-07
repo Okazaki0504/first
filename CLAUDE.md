@@ -12,6 +12,8 @@
 - 確認コマンド: `cd app && flutter analyze && flutter test`
 - Web版で見た目を確認: `flutter build web --release --no-web-resources-cdn`（CanvasKitのCDNに届かないため）
 - 一問一答データ: `content/<科目>_questions.py` → `python3 content/build.py <科目>` で `app/assets/questions/<科目>.json` と検証シートPDFを生成
+- v2.0のヒント・単語帳: `content/<科目>_hints.py`・`<科目>_words.py` → `python3 content/build_v2.py`（全科目。`--pdf` で `docs/要確認シート_単語帳.pdf`）
+- ゲーム素材（ドット絵・ワールドマップ・会話）: モックから `NODE_PATH=$(npm root -g) node content/export_game.js` で `app/assets/game/` に書き出す
 - アイコン: v1.0は `python3 content/make_icon.py B --install`、v2.0は `G --install`（金の盾・大きな「診」・交差した剣）
 - Bundle ID: com.okazaki0504.shindanquest ／ Codemagic のAPIキー名: codemagic_asc ／ ワークフロー: ios-testflight
 - サポート／プライバシーページ: 原本は `docs/site/`。公開は別リポジトリ `okazaki0504/shindan-support`（main・GitHub Pages）。原本を直したら同じファイルをそちらにもコピーして push する
@@ -22,6 +24,7 @@
 - 2026-11-30：審査に承認され、オーナーが「このバージョンをリリース」を実行。**App Storeで公開済み（v1.0.0 ビルド3）**。次からはアップデート（v1.0.1〜）として進める
 - 価格980円・配信は日本のみ。有料アプリ契約・銀行・税務は有効、Small Business Program は申請済み
 - 問題1,100問は検証済み（法令・統計に依存する20問はオーナー確認済み）。リリース後の改善はアップデートで行う方針
+- 2026-12-07：v2.0（2.0.0+4）の実装とコンテンツ作成が完了（ブランチ claude/shindan-learning-app-r76up9）。次はオーナーが要確認シート（単語帳167語）の確認と、TestFlightでの動作確認
 - 次のアプリや次の版の進め方・つまずいた点の解決法は `docs/iphone_app_playbook.md` にまとめた。作業前に必ず読むこと
 
 ## 進め方のコツ（このユーザーとの作業で効いたこと）

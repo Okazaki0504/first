@@ -68,6 +68,12 @@ class GameState extends ChangeNotifier {
       final d = migrateV1(st);
       if (d.isNotEmpty) mDays[id] = d;
     });
+    // これまでに解いた問題に出てくる用語は、単語帳に登録済みにする
+    for (final id in stats.keys) {
+      for (final w in words.byQuestion[id] ?? const <Word>[]) {
+        seenWords.add(w.id);
+      }
+    }
     // 実績は新しい60個で付け直す（v1.0 の実績はそのまま引き継げないため）
     badges = {};
     bestStreak = streak;
@@ -708,8 +714,8 @@ class GameState extends ChangeNotifier {
   }
 
   @visibleForTesting
-  static GameState fromSaveForTest(QuestionBank bank, Map<String, dynamic> save, {DateTime Function()? clock}) =>
-      GameState(null, bank, clock: clock, initial: save);
+  static GameState fromSaveForTest(QuestionBank bank, Map<String, dynamic> save, {DateTime Function()? clock, WordBank? words}) =>
+      GameState(null, bank, clock: clock, initial: save, words: words);
 
   @visibleForTesting
   static GameState inMemory(QuestionBank bank, {DateTime Function()? clock, WordBank? words}) =>

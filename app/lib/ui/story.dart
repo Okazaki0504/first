@@ -433,17 +433,19 @@ class _ExemptPickerState extends State<_ExemptPicker> {
                       ),
                     ]),
                     opt('免除はない', sel.isEmpty, sel.clear),
-                    GridView.count(
-                      crossAxisCount: 2,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisSpacing: 6,
-                      childAspectRatio: 2.9,
-                      children: [
-                        for (final id in exam1Ids)
-                          opt(subjectById(id).name, sel.contains(id), () => sel.contains(id) ? sel.remove(id) : sel.add(id)),
-                      ],
-                    ),
+                    // 2列（長い科目名は折り返して全部見せる）
+                    for (var i = 0; i < exam1Ids.length; i += 2)
+                      IntrinsicHeight(
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          for (final id in exam1Ids.skip(i).take(2)) ...[
+                            if (id != exam1Ids[i]) const SizedBox(width: 6),
+                            Expanded(
+                                child: opt(subjectById(id).name, sel.contains(id),
+                                    () => sel.contains(id) ? sel.remove(id) : sel.add(id))),
+                          ],
+                          if (i + 1 >= exam1Ids.length) const Expanded(child: SizedBox()),
+                        ]),
+                      ),
                     opt('1次は合格済み（2次だけ受ける）', all1, () => all1 ? sel.clear() : sel.addAll(exam1Ids)),
                     if (back.isNotEmpty)
                       Container(
