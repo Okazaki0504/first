@@ -6,197 +6,14 @@ import '../logic/game_rules.dart';
 import '../models/subjects.dart';
 import '../services/notifications.dart';
 import '../state/game_state.dart';
-import 'battle_screen.dart';
+import 'badges_view.dart';
+import 'pixel.dart';
+import 'story.dart';
+import 'words_tab.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 const _gap = SizedBox(height: 16);
-
-void openBattle(BuildContext context, GameState g, BattleMode mode, {String? subject}) {
-  Navigator.of(context).push(MaterialPageRoute(
-    builder: (_) => ListenableBuilder(
-      listenable: g,
-      builder: (_, _) => BattleView(g: g, mode: mode, subject: subject, standalone: true),
-    ),
-  ));
-}
-
-// ======================= 拠点 =======================
-class HomeTab extends StatefulWidget {
-  final GameState g;
-  const HomeTab(this.g, {super.key});
-  @override
-  State<HomeTab> createState() => _HomeTabState();
-}
-
-class _HomeTabState extends State<HomeTab> {
-  int seg = 1;
-  @override
-  Widget build(BuildContext context) {
-    final g = widget.g;
-    final st = stageIndexFor(g.totalGold);
-    final next = st + 1 < baseStages.length ? baseStages[st + 1] : null;
-    final due = g.dueReviews.length;
-    final subs = subjects.where((s) => s.exam == seg).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Hud(g),
-      _gap,
-      RpgWindow(
-        title: '拠点：${baseStages[st].name}',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          BaseScene(st),
-          const SizedBox(height: 8),
-          if (next != null) ...[
-            Bar(value: (g.totalGold - baseStages[st].gold) / (next.gold - baseStages[st].gold), color: C.gold),
-            const SizedBox(height: 3),
-            Row(children: [
-              Expanded(child: Note('次は「${next.name}」')),
-              Note('あと ${next.gold - g.totalGold} GOLD'),
-            ]),
-          ] else
-            const Note('最終段階に到達！'),
-          const Note('GOLDはたまる一方のスコア。累計に応じて拠点が村→街→城と育ちます。'),
-        ]),
-      ),
-      _gap,
-      RpgWindow(
-        title: '復習の塔',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text.rich(TextSpan(children: [
-            const TextSpan(text: '今日の復習：'),
-            TextSpan(text: '$due問', style: px(15, color: due > 0 ? C.hp : C.ok)),
-            TextSpan(text: '　（塔にいる問題 ${g.review.length}問）', style: const TextStyle(fontSize: 11, color: C.muted)),
-          ])),
-          const SizedBox(height: 8),
-          GoldButton(due > 0 ? '塔にのぼる' : '今日の復習はなし', onPressed: due > 0 ? () => openBattle(context, g, BattleMode.tower) : null),
-          const SizedBox(height: 6),
-          const Note('間違えた問題は、忘れかけるタイミング（1→3→7→14日後）で自動出題。3回連続正解で卒業します。'),
-        ]),
-      ),
-      _gap,
-      RpgWindow(
-        title: '本日のクエスト',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final q in g.quests) _QuestRow(q),
-          const SizedBox(height: 6),
-          Note(g.chestOpened ? '全クエスト達成！ 宝箱を開けた。' : '定番3つ＋日替わり1つ。毎朝更新、全達成でボーナス宝箱（GOLD+100）。'),
-        ]),
-      ),
-      _gap,
-      RpgWindow(
-        title: 'ダンジョン（科目）',
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(child: _Seg('1次 7科目', seg == 1, () => setState(() => seg = 1))),
-            const SizedBox(width: 6),
-            Expanded(child: _Seg('2次 4事例', seg == 2, () => setState(() => seg = 2))),
-          ]),
-          const SizedBox(height: 10),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.9,
-            children: [for (final s in subs) _DungeonCard(g, s)],
-          ),
-          const SizedBox(height: 8),
-          const Note('階層＝一問一答で正解した問題数（8問で1F）。10Fでボス戦、10問中8問正解で科目クリア。'),
-        ]),
-      ),
-    ]);
-  }
-}
-
-class _QuestRow extends StatelessWidget {
-  final QuestView q;
-  const _QuestRow(this.q);
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(children: [
-          Container(
-            width: 18,
-            height: 18,
-            decoration: BoxDecoration(
-              color: q.done ? C.ok : null,
-              border: Border.all(color: q.done ? C.ok : C.line, width: 2),
-              borderRadius: BorderRadius.circular(2),
-            ),
-            child: q.done ? const Icon(Icons.check, size: 12, color: C.night) : null,
-          ),
-          const SizedBox(width: 8),
-          if (q.daily) Padding(padding: const EdgeInsets.only(right: 4), child: Text('日替', style: px(12, color: C.mp))),
-          Expanded(
-            child: Text(q.label,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: q.done ? C.muted : C.ink,
-                  decoration: q.done ? TextDecoration.lineThrough : null,
-                )),
-          ),
-          Text(q.reward, style: px(11, color: C.gold)),
-        ]),
-      );
-}
-
-class _Seg extends StatelessWidget {
-  final String label;
-  final bool on;
-  final VoidCallback tap;
-  const _Seg(this.label, this.on, this.tap);
-  @override
-  Widget build(BuildContext context) => Material(
-        color: on ? C.gold : C.deep,
-        shape: RoundedRectangleBorder(side: BorderSide(color: on ? C.gold : C.edge), borderRadius: BorderRadius.circular(3)),
-        child: InkWell(
-          onTap: tap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 7),
-            child: Text(label, textAlign: TextAlign.center, style: px(13, color: on ? C.night : C.muted)),
-          ),
-        ),
-      );
-}
-
-class _DungeonCard extends StatelessWidget {
-  final GameState g;
-  final Subject s;
-  const _DungeonCard(this.g, this.s);
-  @override
-  Widget build(BuildContext context) {
-    final has = g.bank.has(s.id);
-    final floor = g.floorOf(s.id);
-    final cleared = g.bossCleared.contains(s.id);
-    final bossReady = floor >= maxFloor && has;
-    return Material(
-      color: C.deep,
-      shape: RoundedRectangleBorder(side: BorderSide(color: cleared ? C.gold : C.edge), borderRadius: BorderRadius.circular(4)),
-      child: InkWell(
-        onTap: !has
-            ? () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('この科目の問題は準備中です')))
-            : () => openBattle(context, g, bossReady && !cleared ? BattleMode.boss : BattleMode.normal, subject: s.id),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(s.name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, height: 1.3), maxLines: 2),
-            Row(children: [
-              Expanded(
-                child: Text(
-                  !has ? '準備中' : cleared ? 'CLEAR' : bossReady ? 'BOSS' : 'B${floor}F / ${maxFloor}F',
-                  style: px(11, color: cleared ? C.gold : bossReady ? C.hp : C.muted),
-                ),
-              ),
-              Text('${floor * 10}%', style: px(11, color: C.muted)),
-            ]),
-            Bar(value: floor / maxFloor, color: C.mp, height: 8),
-          ]),
-        ),
-      ),
-    );
-  }
-}
 
 // ======================= 修行（タイマー） =======================
 enum TimerMode { free, pomodoro, manual }
@@ -302,7 +119,7 @@ class _TrainTabState extends State<TrainTab> {
           Row(children: [
             for (final (m, l) in [(TimerMode.free, '自由計測'), (TimerMode.pomodoro, 'ポモドーロ'), (TimerMode.manual, '手入力')]) ...[
               if (m != TimerMode.free) const SizedBox(width: 6),
-              Expanded(child: _Seg(l, mode == m, () => _setMode(m))),
+              Expanded(child: Seg(l, mode == m, () => _setMode(m))),
             ]
           ]),
           const SizedBox(height: 10),
@@ -380,6 +197,30 @@ class LogTab extends StatefulWidget {
 }
 
 class _LogTabState extends State<LogTab> {
+  int seg = 0;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          for (final (i, l) in [(0, '記録'), (1, '修行タイマー'), (2, '実績')]) ...[
+            if (i > 0) const SizedBox(width: 6),
+            Expanded(child: Seg(l, seg == i, () => setState(() => seg = i))),
+          ],
+        ]),
+        const SizedBox(height: 12),
+        if (seg == 0) _Records(widget.g),
+        Offstage(offstage: seg != 1, child: TrainTab(widget.g)),
+        if (seg == 2) BadgesView(widget.g),
+      ]);
+}
+
+class _Records extends StatefulWidget {
+  final GameState g;
+  const _Records(this.g);
+  @override
+  State<_Records> createState() => _RecordsState();
+}
+
+class _RecordsState extends State<_Records> {
   String pastSubject = 'fin';
   @override
   Widget build(BuildContext context) {
@@ -453,39 +294,6 @@ class _LogTabState extends State<LogTab> {
       ),
       _gap,
       RpgWindow(
-        title: '実績バッジ',
-        child: GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 0.82,
-          children: [
-            for (final b in g.visibleBadges)
-              Opacity(
-                opacity: g.badges.contains(b.key) ? 1 : 0.5,
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: C.deep,
-                    border: Border.all(color: g.badges.contains(b.key) ? C.gold : C.edge),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text(g.badges.contains(b.key) ? '★' : '？', style: px(22, color: C.gold)),
-                    Text(g.badges.contains(b.key) ? b.name : '？？？',
-                        textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 2),
-                    Text(b.cond, textAlign: TextAlign.center, style: const TextStyle(fontSize: 9, color: C.muted)),
-                  ]),
-                ),
-              ),
-          ],
-        ),
-      ),
-      _gap,
-      RpgWindow(
         title: '苦手論点',
         child: g.weakTopics.isEmpty
             ? const Note('同じ論点を3回以上解くと、正答率の低い論点がここに表示されます。')
@@ -526,10 +334,23 @@ class _LogTabState extends State<LogTab> {
 }
 
 // ======================= 冒険の書（設定） =======================
-class BookTab extends StatelessWidget {
+class SettingsScreen extends StatelessWidget {
   final GameState g;
-  final VoidCallback onReplayIntro;
-  const BookTab(this.g, {super.key, required this.onReplayIntro});
+  const SettingsScreen(this.g, {super.key});
+
+  static void open(BuildContext context, GameState g) => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(backgroundColor: C.deeper, title: Text('設定（冒険の書）', style: px(16))),
+          body: SafeArea(
+            child: ListenableBuilder(
+              listenable: g,
+              builder: (_, _) => ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 30), children: [
+                Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 430), child: SettingsScreen(g))),
+              ]),
+            ),
+          ),
+        ),
+      ));
 
   Future<void> _pickDate(BuildContext context, DateTime cur, void Function(DateTime) set) async {
     final d = await showDatePicker(
@@ -547,10 +368,17 @@ class BookTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String ymd(DateTime d) => '${d.year}年${d.month}月${d.day}日';
+    final exLabel = g.exempt.isEmpty
+        ? 'なし'
+        : g.allExam1Exempt
+            ? '1次は合格済み'
+            : '${[for (final id in exam1Ids) if (g.isExempt(id)) slotNames[id]].join('・')}（${g.exempt.length}科目）';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       RpgWindow(
-        title: '冒険の書（試験と目標）',
+        title: '試験と目標',
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _row('1次試験の免除科目', exLabel, () => showExemptPicker(context, g, fromSettings: true)),
+          const Note('免除した科目は「達成済み」になり、出題・単語帳・習熟度の計算から外れます。'),
           _row('1次試験日', ymd(g.exam1), () => _pickDate(context, g.exam1, (d) => g.exam1 = d)),
           _row('2次試験日', ymd(g.exam2), () => _pickDate(context, g.exam2, (d) => g.exam2 = d)),
           const SizedBox(height: 6),
@@ -608,8 +436,6 @@ class BookTab extends StatelessWidget {
             }),
           ]),
           const Note('効果音・BGMはありません。電車の中でも使えます。'),
-          const SizedBox(height: 8),
-          GoldButton('はじめの物語をもう一度見る', ghost: true, onPressed: onReplayIntro),
         ]),
       ),
       _gap,
@@ -671,11 +497,7 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  static const stories = [
-    'ここは「中小企業の国」。\n多くの会社が、経営の悩みという霧に包まれている。',
-    '霧を晴らせるのは、7つのダンジョンと4つの試練を越えた者――\n「中小企業診断士」だけだという。',
-    '君はいま、はじまりの村に立っている。\n冒険の準備をしよう。',
-  ];
+  static const stories = ['prologue'];
   int step = 0;
   int target = 2;
   late DateTime exam = widget.g.exam1;
@@ -698,11 +520,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     Widget body;
     if (step < stories.length) {
       body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Align(alignment: Alignment.centerLeft, child: PixelSprite.hero(pixel: 6)),
-        const SizedBox(height: 12),
-        Text(stories[step], style: px(15).copyWith(height: 1.8)),
+        Text('中小企業診断士クエスト', textAlign: TextAlign.center, style: px(20, color: C.gold)),
         const SizedBox(height: 16),
-        GoldButton('つづける', onPressed: _next),
+        const Center(child: ShinSprite(0, scale: 3)),
+        const SizedBox(height: 12),
+        const Text('ここは「中小企業の国」。\nたまごの中から、だれかが呼んでいる……。', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8)),
+        const SizedBox(height: 16),
+        GoldButton('冒険をはじめる', onPressed: () async {
+          await showTalk(context, widget.g, GameData.story['prologue'] ?? const []);
+          widget.g.markStory('prologue');
+          _next();
+        }),
       ]);
     } else if (step == stories.length) {
       body = _choices('どの試験に挑む？', ['1次試験から', '2次試験のみ', '1次・2次ストレート'], (i) => target = i);
@@ -722,7 +550,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
         ),
         const SizedBox(height: 6),
-        const Note('あとで「冒険の書」から変更できます。'),
+        const Note('あとで設定（右上の歯車）から変更できます。'),
         const SizedBox(height: 12),
         GoldButton('けってい', onPressed: _next),
       ]);

@@ -71,9 +71,8 @@ class GameState extends ChangeNotifier {
     // 実績は新しい60個で付け直す（v1.0 の実績はそのまま引き継げないため）
     badges = {};
     bestStreak = streak;
-    // v1.0 の利用者は、序章・免除の確認・チュートリアルを済ませた扱いにする（免除は設定から選べる）
+    // v1.0 の利用者は、序章・チュートリアルを済ませた扱いにする（免除は新機能なので、起動時に一度だけたずねる）
     if (onboarded) {
-      exemptAsked = true;
       tutorialDone = true;
       storySeen.addAll({'prologue', 'ch1'});
     }
