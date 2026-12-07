@@ -456,7 +456,7 @@ class SubjectMap extends StatelessWidget {
         );
       }),
       const SizedBox(height: 8),
-      const Note('論点をタップすると、その論点の問題でバトル。習熟100%の論点は★になり、魔物が消えます。いちばん上のボスにはいつでも挑戦できます。'),
+      const Note('論点をタップすると、その論点の問題でバトル。いちばん上のボスにはいつでも挑戦できます。'),
     ]);
   }
 

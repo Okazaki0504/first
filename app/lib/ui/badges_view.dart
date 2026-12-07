@@ -30,8 +30,6 @@ class BadgesView extends StatelessWidget {
           ]),
           const SizedBox(height: 4),
           Bar(value: list.isEmpty ? 0 : got / list.length, color: C.gold),
-          const SizedBox(height: 4),
-          const Note('銅 GOLD+50・銀 GOLD+150・金 GOLD+500。金バッジは街やシンに飾りがつきます。'),
         ]),
       ),
       for (final c in cats) ...[
@@ -64,7 +62,7 @@ class BadgesView extends StatelessWidget {
           borderRadius: BorderRadius.circular(5),
         ),
         child: Column(children: [
-          _Medal(have ? col : const Color(0xFF3B4683), secret ? '？' : rankNames[b.rank]!),
+          _Medal(have ? col : const Color(0xFF3B4683), have ? rankNames[b.rank]! : '？'), // 銅・銀・金は取ってからのお楽しみ
           const SizedBox(height: 4),
           Text(secret ? '？？？' : b.name,
               textAlign: TextAlign.center,
@@ -72,7 +70,7 @@ class BadgesView extends StatelessWidget {
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: have ? C.ink : C.muted, height: 1.3)),
           const Spacer(),
           if (!have && !secret) ...[
-            Bar(value: prog, color: col, height: 6),
+            Bar(value: prog, color: C.mp, height: 6),
             const SizedBox(height: 2),
             Text(b.unit.isEmpty ? (v >= b.target ? '達成' : '未達成') : '${v.clamp(0, b.target)}/${b.target}${b.unit}',
                 style: const TextStyle(fontSize: 9, color: C.muted)),
@@ -88,14 +86,17 @@ class BadgesView extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: C.panel,
-        title: Text(secret ? '？？？' : b.name, style: px(16, color: rankColor[b.rank]!)),
+        title: Text(secret ? '？？？' : b.name, style: px(16, color: have ? rankColor[b.rank]! : C.ink)),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('${rankNames[b.rank]}バッジ（${b.cat}）', style: const TextStyle(fontSize: 12, color: C.muted)),
+          Text(have ? '${rankNames[b.rank]}バッジ（${b.cat}）' : '実績バッジ（${b.cat}）', style: const TextStyle(fontSize: 12, color: C.muted)),
           const SizedBox(height: 6),
           Text(secret ? '条件はひみつ。ふだんとちがう冒険をすると見つかるかも……？' : '条件：${b.cond}'),
           if (!have && !secret && b.unit.isNotEmpty) Text('いま：${v.clamp(0, b.target)}${b.unit}', style: px(13, color: C.gold)),
-          const SizedBox(height: 6),
-          Text('ほうび：GOLD+${rankGold[b.rank]}${b.deco != null ? '\n飾り：${b.deco}' : ''}', style: const TextStyle(fontSize: 12)),
+          // ほうびは手に入れてからのお楽しみ（ネタバレしない）
+          if (have) ...[
+            const SizedBox(height: 6),
+            Text('ほうび：GOLD+${rankGold[b.rank]}${b.deco != null ? '\n飾り：${b.deco}' : ''}', style: const TextStyle(fontSize: 12)),
+          ],
         ]),
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('とじる'))],
       ),
