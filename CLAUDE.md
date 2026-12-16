@@ -18,7 +18,7 @@
 - Bundle ID: com.okazaki0504.shindanquest ／ Codemagic のAPIキー名: codemagic_asc ／ ワークフロー: ios-testflight
 - サポート／プライバシーページ: 原本は `docs/site/`。公開は別リポジトリ `okazaki0504/shindan-support`（main・GitHub Pages）。原本を直したら同じファイルをそちらにもコピーして push する
 
-## 現在の状況（2026-12-10 更新）
+## 現在の状況（2026-12-16 更新）
 - バージョン1.0.0（ビルド3）を App Store の審査に提出済み。リリースは手動（承認後にオーナーが「リリース」を押す）
 - 2026-11-29：Guideline 2.1 Information Needed でリジェクト → 英文の審査メモ（docs/app_review_notes.md）と実機の画面録画を添付して再提出。状態は「審査待ち」
 - 2026-11-30：審査に承認され、オーナーが「このバージョンをリリース」を実行。**App Storeで公開済み（v1.0.0 ビルド3）**。次からはアップデート（v1.0.1〜）として進める
@@ -27,6 +27,7 @@
 - 2026-12-07：v2.0（2.0.0+4）の実装とコンテンツ作成が完了（ブランチ claude/shindan-learning-app-r76up9）。次はオーナーが要確認シート（単語帳167語）の確認と、TestFlightでの動作確認
 - 2026-12-08：要確認シート・TestFlight とも OK。v2.0 のストア文言（docs/appstore_listing.md 冒頭）とスクリーンショット6枚（docs/screenshots/）を用意。次はオーナーが App Store Connect でバージョン2.0.0を作成して審査へ提出
 - 2026-12-10：v2.0.0（ビルド7）を審査へ提出済み（リリースは手動）。承認後にオーナーが「このバージョンをリリース」を押す。次の版の要件（Game Centerランキング3種・Apple Watch単語帳）は docs/requirements.md に確定済み。モック作りは v2.0 の公開後に始める
+- 2026-12-16：**v2.0.0 が App Store で公開済み**。次は次の版（ランキング・Apple Watch）のモック
 - 次のアプリや次の版の進め方・つまずいた点の解決法は `docs/iphone_app_playbook.md` にまとめた。作業前に必ず読むこと
 
 ## 進め方のコツ（このユーザーとの作業で効いたこと）
