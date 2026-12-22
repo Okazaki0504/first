@@ -15,7 +15,15 @@ workflows:
       flutter: 3.47.9 # Claude側の動作確認と同じバージョンに固定
       xcode: latest
       cocoapods: default
-    # 自動ビルドはしない（無料枠の節約）。Codemagicの画面から手動で開始する
+    # 夜間開発：作業ブランチ（claude/…）に向けたPRが開かれた・更新されたときに自動でビルドする（2026-12-22 変更）
+    triggering:
+      events:
+        - pull_request
+      branch_patterns:
+        - pattern: 'claude/*'
+          include: true
+          source: false # PRの向き先（作業ブランチ）で判定する
+      cancel_previous_builds: true
     scripts:
       - name: パッケージを取得
         script: flutter pub get
