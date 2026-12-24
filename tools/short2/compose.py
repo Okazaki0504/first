@@ -13,6 +13,6 @@ p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-
 for i, f in enumerate(sorted(glob.glob(fr + "/f_*.jpg"))):
     im = Image.open(f).convert("RGB"); t = i / 30
     for a, b, c in caps:
-        if a <= t < b: im.paste(c, (0, 1250), c)
+        if a <= t < b: im.paste(c, (0, 1495), c)      # 足もとより下。YouTube のチャンネル名（下から1割）には重ならない
     p.stdin.write(im.tobytes())
 p.stdin.close(); sys.exit(p.wait())

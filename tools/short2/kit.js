@@ -54,7 +54,8 @@ export function tree(p, x, z, s = 1, y = 0) {
 
 /** 人物。seg = [{t, clip, x, y, z, ry, speed}] を時刻でなめらかにつなぐ */
 export class Actor {
-  constructor(parent, opt, seg, extra) {
+  constructor(parent, opt, seg, extra, vis) {
+    this.vis = vis;
     this.rig = A.createHumanoid({ accessories: 'none', ...opt }); parent.add(this.rig.object);
     this.rig.object.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
     const lc = A.createLocomotionClips(this.rig), r = this.rig;
@@ -65,13 +66,14 @@ export class Actor {
     for (const s of seg) for (const c of [].concat(s.clip)) if (!this.act[c]) { const a = this.mixer.clipAction(make[c]()); a.play(); this.act[c] = a; }
   }
   at(t) {
+    if (this.vis && !(this.rig.object.visible = t >= this.vis[0] && t < this.vis[1])) return;
     const S = this.seg; let i = 0; while (i < S.length - 1 && t >= S[i + 1].t) i++;
     const s = S[i], n = S[i + 1], o = this.rig.object, F = s.fade ?? .22, k = i ? ease((t - s.t) / F) : 1;
     const w = {}; for (const c in this.act) w[c] = 0;
     const put = (g, v) => { for (const c of [].concat(g.clip)) w[c] += v; };
     put(s, k); if (i) put(S[i - 1], 1 - k);
     const mv = n && s.to ? clamp((t - s.t) / ((s.t1 ?? n.t) - s.t)) : 0, e = s.ease ? ease(mv) : mv, P = s.to ? s.to : s;
-    o.position.set(lerp(s.x, P.x ?? s.x, e), lerp(s.y, P.y ?? s.y, e), lerp(s.z, P.z ?? s.z, e));
+    o.position.set(lerp(s.x, P.x ?? s.x, e), lerp(s.y, P.y ?? s.y, s.fall ? e * e : e) + (s.arc || 0) * 4 * e * (1 - e), lerp(s.z, P.z ?? s.z, e));
     let ry = s.ry; if (i) { let d = ry - S[i - 1].ry; d = Math.atan2(Math.sin(d), Math.cos(d)); ry = ry - d * (1 - ease((t - s.t) / .3)); } o.rotation.y = ry;
     for (const c in this.act) { const a = this.act[c]; a.setEffectiveWeight(w[c]); const sp = c === s.clip && s.to && this.speeds[c] ? Math.hypot(s.to.x - s.x, (s.to.z ?? s.z) - s.z) / ((s.t1 ?? n.t) - s.t) / this.speeds[c] : s.rate ?? 1; a.paused = false; a.time = ((t + (s.phase || 0)) * sp) % a.getClip().duration; a.timeScale = 0; }
     // 演技で足した角度が次のコマに残らないよう、動きの計算の前に元へ戻す
@@ -87,3 +89,19 @@ export function tie(rig, color) {
   rig.bones.Chest.add(g); return g;
 }
 export { THREE, A };
+
+// ───── ドット絵を立体のブロックにする
+export function voxel(rows, pal, s, depth = 1) {
+  const g = new THREE.Group(), by = {}, h = rows.length, w = Math.max(...rows.map(r => r.length));
+  rows.forEach((r, y) => [...r].forEach((c, x) => { const k = pal[c]; if (k !== undefined) (by[k] ??= []).push([x - w / 2 + .5, h - y - .5]); }));
+  for (const k in by) { const m = new THREE.InstancedMesh(new THREE.BoxGeometry(s, s, s * depth), new THREE.MeshStandardMaterial({ color: +k, roughness: .6 }), by[k].length), M = new THREE.Matrix4(); by[k].forEach(([x, y], i) => m.setMatrixAt(i, M.makeTranslation(x * s, y * s, 0))); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); }
+  return g;
+}
+export const loadImg = src => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error('読めない画像 ' + src)); i.src = src; });
+export function voxelImg(img, s, depth = 3) {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, by = {}, G = new THREE.Group();
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { const i = (y * c.width + x) * 4; if (d[i + 3] > 100) { const k = ((d[i] >> 3 << 3) << 16) | ((d[i + 1] >> 3 << 3) << 8) | (d[i + 2] >> 3 << 3); (by[k] ??= []).push([x - c.width / 2, c.height - y]); } }
+  const n = Object.values(by).reduce((a, b) => a + b.length, 0), m = new THREE.InstancedMesh(new THREE.BoxGeometry(s, s, s * depth), new THREE.MeshStandardMaterial({ roughness: .7 }), n), M = new THREE.Matrix4(), C = new THREE.Color(); let j = 0;
+  for (const k in by) for (const [x, y] of by[k]) { m.setMatrixAt(j, M.makeTranslation(x * s, y * s, 0)); m.setColorAt(j++, C.setHex(+k)); }
+  m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.add(m); return G;
+}

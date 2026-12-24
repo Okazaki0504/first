@@ -26,10 +26,10 @@
 
 | ファイル | 役割 |
 |---|---|
-| `short2/script.py`・`voice.py` | 台本と、1行ごとの読み上げ・時間の書き出し（`timing.json`） |
+| `short2/script.py`・`voice_sbv2.py` | 台本と、1行ごとの読み上げ・時間の書き出し（`timing.json`）。声は Style-Bert-VITS2 の JVNV モデル（CC BY-SA 4.0。概要欄に出典を書く） |
 | `short2/kit.js`・`body.js` | 質感・箱・人物の部品（three.js と anima3d。どちらも npm・MIT） |
 | `short2/world.js` | 世界・演技・カメラ。`draw(秒)` で、その時刻の絵になる |
-| `short2/render.js` | 連番の絵を書き出す（例 `node render.js <URL> <フォルダ> 1080 0-11.8@30 0/3`） |
-| `short2/sound.py`・`compose.py` | 効果音と曲、字幕と音を重ねて mp4 にする |
+| `short2/render.js` | 連番の絵を書き出す（例 `node render.js <URL> <フォルダ> 1080 0-60.973@30 0/3`） |
+| `short2/sound.py`・`compose.py` | 効果音と曲（場面の時刻は `window.marks` を JSON にして渡す）、字幕と音を重ねて mp4 にする |
 
-配信フォルダには `s`（short2）・`nm`（node_modules）・`fonts`（app/assets/fonts）を置き、`world.html` を `/s/world.js` を読む `index.html` にして使う。
+配信フォルダには `s`（short2）・`nm`（node_modules）・`fonts`（app/assets/fonts）・`v3`（声と timing.json）・`game`（app/assets/game）・`cap`／`raw`（アプリの撮影画像）・`docs` を置き、`world.html` を `/s/world.js` を読む `index.html` にして使う。
