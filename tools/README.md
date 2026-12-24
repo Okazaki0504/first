@@ -21,3 +21,15 @@
 | `short/script.py` | 台本（読み上げ文と間） |
 | `short/tts.py` | 日本語の読み上げ（Kokoro。必要なファイルは冒頭の説明を参照） |
 | `short/scenes.py` | 各場面の絵。絵コンテも動画もここから描く |
+
+### 作り直し版「湾岸タワマンの買い方」（`short2/`・3Dの断面模型）
+
+| ファイル | 役割 |
+|---|---|
+| `short2/script.py`・`voice.py` | 台本と、1行ごとの読み上げ・時間の書き出し（`timing.json`） |
+| `short2/kit.js`・`body.js` | 質感・箱・人物の部品（three.js と anima3d。どちらも npm・MIT） |
+| `short2/world.js` | 世界・演技・カメラ。`draw(秒)` で、その時刻の絵になる |
+| `short2/render.js` | 連番の絵を書き出す（例 `node render.js <URL> <フォルダ> 1080 0-11.8@30 0/3`） |
+| `short2/sound.py`・`compose.py` | 効果音と曲、字幕と音を重ねて mp4 にする |
+
+配信フォルダには `s`（short2）・`nm`（node_modules）・`fonts`（app/assets/fonts）を置き、`world.html` を `/s/world.js` を読む `index.html` にして使う。
