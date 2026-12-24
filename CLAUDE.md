@@ -18,9 +18,10 @@
 - Bundle ID: com.okazaki0504.shindanquest ／ Codemagic のAPIキー名: codemagic_asc ／ ワークフロー: ios-testflight
 - サポート／プライバシーページ: 原本は `docs/site/`。公開は別リポジトリ `okazaki0504/shindan-support`（main・GitHub Pages）。原本を直したら同じファイルをそちらにもコピーして push する
 
-## 現在の状況（2026-12-17 更新）
+## 現在の状況（2026-12-24 更新）
 - **App Store で v2.0.0 を公開中**（価格980円・日本のみ）。これまでの経緯は `docs/history.md`
 - 次の版：Game Center ランキング3種＋Apple Watch 単語帳（要件は `docs/requirements.md` 末尾に確定済み）。オーナーの合図でモックから着手
+- 宣伝用ショート動画「湾岸タワマンの買い方」が完成（`docs/youtube/short_tower.mp4`、投稿文は `docs/youtube/upload_kit.md` 末尾、作り方は `tools/README.md`）。オーナーの投稿待ち
 - 作業前に `docs/iphone_app_playbook.md` を読む（申請・Codemagic・ストア素材のつまずきと解決法）
 
 ## 進め方のルール（v2.0 の振り返りで追加）
