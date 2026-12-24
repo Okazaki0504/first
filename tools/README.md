@@ -27,6 +27,7 @@
 | ファイル | 役割 |
 |---|---|
 | `short2/script.py`・`voice_sbv2.py` | 台本と、1行ごとの読み上げ・時間の書き出し（`timing.json`）。声は Style-Bert-VITS2 の JVNV モデル（CC BY-SA 4.0。概要欄に出典を書く） |
+| `short2/voice_pick.py`・`data/` | 行ごとに12通り読ませ、音声認識で一番はっきり聞こえる読みを選ぶ。採用した声・時刻は `data/` に保存 |
 | `short2/kit.js`・`body.js` | 質感・箱・人物の部品（three.js と anima3d。どちらも npm・MIT） |
 | `short2/world.js` | 世界・演技・カメラ。`draw(秒)` で、その時刻の絵になる |
 | `short2/render.js` | 連番の絵を書き出す（例 `node render.js <URL> <フォルダ> 1080 0-60.973@30 0/3`） |
